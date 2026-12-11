@@ -12,6 +12,37 @@ export const ABOUT_TEXT = {
   en: 'Welcome to our club — we are delighted by your interest and curiosity about who we are. Our club’s foremost goal is to develop its members and build their expertise and capabilities so they are ready and well-equipped across diverse fields, through training programs, workshops, and varied field activities. Our members are the core foundation of the club: every member holds genuine value and plays an indispensable role in our journey. That is why we make sure each person finds the right place aligned with their skills, passions, and ambitions. We also give top priority to organization, relying on a clear, methodical structure of specialized cells—each entrusted with dedicated missions and led by a head, deputy, and coordinator—working in continuous synergy and harmony to achieve our shared goals.',
 };
 
+export const ACADEMIC_SUPERVISOR = {
+  id: 'academic-supervisor',
+  icon: 'GraduationCap',
+  badge: {
+    ar: 'الإشراف الأكاديمي',
+    fr: 'Encadrement Académique',
+    en: 'Academic Supervision',
+  },
+  role: {
+    ar: 'الأستاذ المشرف',
+    fr: 'Enseignant Encadrant',
+    en: 'Academic Supervisor',
+  },
+  name: {
+    ar: 'أ. بن العربي العربي',
+    fr: 'Pr. Ben El Arbi El Arbi',
+    en: 'Prof. Ben El Arbi El Arbi',
+  },
+  fullLabel: {
+    ar: 'الأستاذ المشرف: أ. بن العربي العربي',
+    fr: 'Enseignant Encadrant : Pr. Ben El Arbi El Arbi',
+    en: 'Academic Supervisor: Prof. Ben El Arbi El Arbi',
+  },
+  arabicName: 'أ. بن العربي العربي',
+  missions: {
+    ar: 'التوجيه العلمي والأكاديمي، مرافقة النادي في مبادراته البحثية والتربوية، والربط مع الهيئات الجامعية.',
+    fr: 'Orientation scientifique et académique, accompagnement des projets de recherche et de formation du club, et appui auprès des instances universitaires.',
+    en: 'Scientific and academic guidance, mentoring the club’s research and educational initiatives, and liaising with university authorities.',
+  },
+};
+
 export const LEADERSHIP_TEAM = [
   {
     id: 'president',
@@ -293,8 +324,8 @@ export const OFFICIAL_CELLS = [
         name: { ar: 'بن كالو إسماعيل', fr: 'Benkalou Ismail', en: 'Benkalou Ismail' },
       },
       {
-        title: { ar: 'النائب', fr: 'Adjointe', en: 'Deputy' },
-        name: { ar: 'خولة', fr: 'Khaoula', en: 'Khaoula' },
+        title: { ar: 'النائبة', fr: 'Adjointe', en: 'Deputy' },
+        name: { ar: 'فتحي خولة', fr: 'Fethi Khawla', en: 'Fethi Khawla' },
       },
       {
         title: { ar: 'المنسقة', fr: 'Coordinatrice', en: 'Coordinator' },

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Archive,
   ArrowRight,
   Award,
   Calendar,
   CheckCircle2,
+  Clock,
   Instagram,
   Link2,
   MapPin,
@@ -31,6 +33,7 @@ import {
   formatEventDate,
   formatEventTime,
   getCellStyle,
+  splitAndSortEvents,
 } from '../data/fallbackData';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -46,7 +49,8 @@ export function HomePage() {
     total_events: 12,
   });
   const [cells, setCells] = useState(FALLBACK_CELLS);
-  const [upcomingEvents, setUpcomingEvents] = useState(FALLBACK_EVENTS.slice(0, 3));
+  const [allEvents, setAllEvents] = useState(FALLBACK_EVENTS);
+  const [homeEventTab, setHomeEventTab] = useState('upcoming'); // 'upcoming' | 'archive'
   const [usingFallback, setUsingFallback] = useState(false);
 
   useEffect(() => {
@@ -64,9 +68,8 @@ export function HomePage() {
             .from('events')
             .select('id, title, description, event_type, event_date, end_date, location')
             .eq('is_public', true)
-            .gte('event_date', new Date(Date.now() - 86400000).toISOString())
-            .order('event_date', { ascending: true })
-            .limit(3),
+            .order('event_date', { ascending: false })
+            .limit(24),
         ]);
 
         if (!active) return;
@@ -90,7 +93,11 @@ export function HomePage() {
         }
 
         if (eventsRes.data && !eventsRes.error) {
-          setUpcomingEvents(eventsRes.data);
+          setAllEvents(eventsRes.data);
+          const split = splitAndSortEvents(eventsRes.data);
+          if (split.upcoming.length === 0 && split.archived.length > 0) {
+            setHomeEventTab('archive');
+          }
         }
       } catch (err) {
         console.warn('[3BEE CELL] Preview fallback:', err);
@@ -103,6 +110,14 @@ export function HomePage() {
       active = false;
     };
   }, []);
+
+  const { upcoming: upcomingEvents, archived: archivedEvents } = useMemo(
+    () => splitAndSortEvents(allEvents),
+    [allEvents]
+  );
+
+  const displayedHomeEvents =
+    homeEventTab === 'upcoming' ? upcomingEvents.slice(0, 3) : archivedEvents.slice(0, 3);
 
   const localizedCells = cells.map((c) => localizeCell(c, lang));
   const councilTotal = LEADERSHIP_TEAM.length + EXECUTIVE_COUNCIL.length;
@@ -433,9 +448,9 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* UPCOMING EVENTS PREVIEW */}
+      {/* UPCOMING VS. ARCHIVE EVENTS PREVIEW */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
               {t.home.agendaEyebrow}
@@ -444,56 +459,131 @@ export function HomePage() {
               {t.home.eventsTitle}
             </h2>
           </div>
-          <Link
-            to="/events"
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 hover:text-emerald-800"
-          >
-            {t.home.eventsAllLink}
-            <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-          </Link>
-        </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {upcomingEvents.map((ev) => {
-            const typeMeta = EVENT_TYPE_META[ev.event_type] || EVENT_TYPE_META.workshop;
-            return (
-              <article
-                key={ev.id}
-                className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm hover:border-amber-300 hover:shadow-lg transition-all"
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex items-center gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setHomeEventTab('upcoming')}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
+                  homeEventTab === 'upcoming'
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${typeMeta.badgeClass}`}
-                    >
-                      {t.eventTypes[ev.event_type] || t.eventTypes.workshop}
-                    </span>
-                    <span className="text-xs font-semibold text-slate-500">
-                      {formatEventTime(ev.event_date, lang)}
-                    </span>
-                  </div>
-                  <h3 className="mt-3.5 text-base font-bold leading-snug text-slate-900">
-                    {ev.title}
-                  </h3>
-                  <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-600">
-                    {ev.description}
-                  </p>
-                </div>
+                <Clock className="h-3.5 w-3.5" />
+                {t.home.upcomingTab}
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                    homeEventTab === 'upcoming'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-emerald-50 text-emerald-700'
+                  }`}
+                >
+                  {upcomingEvents.length}
+                </span>
+              </button>
 
-                <div className="mt-5 space-y-1.5 border-t border-slate-100 pt-4 text-xs text-slate-500">
-                  <p className="flex items-center gap-2 font-medium text-slate-700">
-                    <Calendar className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                    {formatEventDate(ev.event_date, lang)}
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <MapPin className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                    <span className="truncate">{ev.location}</span>
-                  </p>
-                </div>
-              </article>
-            );
-          })}
+              <button
+                type="button"
+                onClick={() => setHomeEventTab('archive')}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
+                  homeEventTab === 'archive'
+                    ? 'bg-slate-950 text-amber-400 shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <Archive className="h-3.5 w-3.5" />
+                {t.home.archiveTab}
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                    homeEventTab === 'archive'
+                      ? 'bg-amber-400/20 text-amber-300'
+                      : 'bg-amber-50 text-amber-800'
+                  }`}
+                >
+                  {archivedEvents.length}
+                </span>
+              </button>
+            </div>
+
+            <Link
+              to="/events"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 hover:text-amber-700 transition-colors"
+            >
+              {t.home.eventsAllLink}
+              <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+            </Link>
+          </div>
         </div>
+
+        {displayedHomeEvents.length === 0 ? (
+          <div className="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
+            <Calendar className="mx-auto h-9 w-9 text-slate-300" />
+            <p className="mt-3 text-sm font-semibold text-slate-600">
+              {homeEventTab === 'upcoming' ? t.home.upcomingEmpty : t.home.archiveEmpty}
+            </p>
+          </div>
+        ) : (
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {displayedHomeEvents.map((ev) => {
+              const typeMeta = EVENT_TYPE_META[ev.event_type] || EVENT_TYPE_META.workshop;
+              const isArchive = homeEventTab === 'archive';
+              return (
+                <article
+                  key={ev.id}
+                  className={`flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition-all hover:shadow-lg ${
+                    isArchive
+                      ? 'border-amber-200/75 bg-gradient-to-b from-white to-amber-50/30 hover:border-amber-300'
+                      : 'border-slate-200 bg-white hover:border-emerald-300'
+                  }`}
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {isArchive ? (
+                          <span className="inline-flex items-center rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                            {t.eventsPage.completedBadge}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                            <Clock className="h-3 w-3" />
+                            {t.eventsPage.upcomingBadge}
+                          </span>
+                        )}
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${typeMeta.badgeClass}`}
+                        >
+                          {t.eventTypes[ev.event_type] || t.eventTypes.workshop}
+                        </span>
+                      </div>
+                      <span className="text-xs font-semibold text-slate-500">
+                        {formatEventTime(ev.event_date, lang)}
+                      </span>
+                    </div>
+                    <h3 className="mt-3.5 text-base font-bold leading-snug text-slate-900">
+                      {ev.title}
+                    </h3>
+                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-600">
+                      {ev.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 space-y-1.5 border-t border-slate-100 pt-4 text-xs text-slate-500">
+                    <p className="flex items-center gap-2 font-medium text-slate-700">
+                      <Calendar className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      {formatEventDate(ev.event_date, lang)}
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <MapPin className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                      <span className="truncate">{ev.location}</span>
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* BOTTOM JOIN CTA */}

@@ -27,8 +27,9 @@ export const CLUB_CONFIG = {
     fr: 'Campus Universitaire de Béchar, Algérie',
     en: 'University Campus, Bechar, Algeria',
   },
-    links: {
+  links: {
     instagram: 'https://www.instagram.com/club_3bee_cell/',
+    facebook: 'https://www.facebook.com/profile.php?id=100089261689183',
     youtube: 'https://youtube.com/@3beecell',
     email: 'mailto:contact.3beecell@gmail.com',
     // Private club Instagram general group link (gated on LinksHubPage until approved)

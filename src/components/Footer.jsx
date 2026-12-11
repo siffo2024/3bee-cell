@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Instagram, Mail, MapPin, QrCode, Sparkles, Youtube } from 'lucide-react';
+import { Facebook, Instagram, Mail, MapPin, QrCode, Sparkles, Youtube } from 'lucide-react';
 import { BioLogo } from './BioLogo';
 import { CLUB_CONFIG } from '../config/clubConfig';
 import { useLanguage } from '../context/LanguageContext';
@@ -71,6 +71,15 @@ export function Footer() {
               >
                 <Instagram className="h-4 w-4" />
                 Instagram
+              </a>
+              <a
+                href={CLUB_CONFIG.links.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-500/40 hover:text-sky-400 transition-colors"
+              >
+                <Facebook className="h-4 w-4" />
+                Facebook
               </a>
               <a
                 href={CLUB_CONFIG.links.youtube}

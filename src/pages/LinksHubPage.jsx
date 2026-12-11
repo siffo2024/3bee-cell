@@ -7,6 +7,7 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Facebook,
   IdCard,
   Instagram,
   Lock,
@@ -102,6 +103,13 @@ export function LinksHubPage() {
       href: CLUB_CONFIG.links.instagram,
       icon: Instagram,
       accent: 'from-pink-500 via-rose-500 to-amber-500',
+    },
+    {
+      title: t.linksPage.facebookTitle,
+      subtitle: `${CLUB_CONFIG.name} • ${t.linksPage.facebookSub}`,
+      href: CLUB_CONFIG.links.facebook,
+      icon: Facebook,
+      accent: 'from-blue-600 to-sky-500',
     },
     {
       title: t.linksPage.youtubeTitle,

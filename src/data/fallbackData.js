@@ -72,6 +72,30 @@ export const FALLBACK_EVENTS = [
     is_public: true,
     is_internal_registration_open: true,
   },
+  {
+    id: 'demo-ev-past-1',
+    title: 'Campagne de Reboisement & Sensibilisation Écologique',
+    description:
+      'Initiative environnementale menée sur le campus universitaire de Béchar par les membres de 3BEE CELL avec plantation d’arbres adaptés au climat local.',
+    event_type: 'field_trip',
+    event_date: daysFromNow(-18, 9),
+    end_date: daysFromNow(-18, 14),
+    location: 'Campus Universitaire — Université Tahri Mohamed, Béchar',
+    is_public: true,
+    is_internal_registration_open: false,
+  },
+  {
+    id: 'demo-ev-past-2',
+    title: 'Formation d’Intégration & Atelier Méthodologie Scientifique',
+    description:
+      'Journée d’accueil des nouveaux membres : présentation des 6 cellules, atelier prise de parole et bases de la rédaction scientifique.',
+    event_type: 'workshop',
+    event_date: daysFromNow(-42, 13),
+    end_date: daysFromNow(-42, 17),
+    location: 'Salle de Conférences SNV — Béchar',
+    is_public: true,
+    is_internal_registration_open: false,
+  },
 ];
 
 export const EVENT_TYPE_META = {
@@ -186,4 +210,38 @@ export function formatShortDate(isoString, lang = 'fr') {
     month: 'short',
     year: 'numeric',
   }).format(date);
+}
+
+/**
+ * Retourne true si l'événement est strictement antérieur à aujourd'hui (00:00 heure locale).
+ * Les événements d'aujourd'hui ou futurs sont considérés "À venir / Upcoming".
+ */
+export function isPastEvent(eventOrIso) {
+  const iso = typeof eventOrIso === 'string' ? eventOrIso : eventOrIso?.event_date;
+  if (!iso) return false;
+  const evDate = new Date(iso);
+  if (Number.isNaN(evDate.getTime())) return false;
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  return evDate.getTime() < startOfToday.getTime();
+}
+
+/**
+ * Sépare une liste d'événements en :
+ * - upcoming : triés du plus proche au plus lointain (soonest first)
+ * - archived : triés du plus récent au plus ancien (most recent first)
+ */
+export function splitAndSortEvents(eventsList = []) {
+  const upcoming = [];
+  const archived = [];
+  for (const ev of eventsList) {
+    if (isPastEvent(ev)) {
+      archived.push(ev);
+    } else {
+      upcoming.push(ev);
+    }
+  }
+  upcoming.sort((a, b) => new Date(a.event_date) - new Date(b.event_date));
+  archived.sort((a, b) => new Date(b.event_date) - new Date(a.event_date));
+  return { upcoming, archived };
 }
