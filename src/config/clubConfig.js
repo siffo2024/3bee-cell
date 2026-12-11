@@ -30,7 +30,7 @@ export const CLUB_CONFIG = {
   links: {
     instagram: 'https://www.instagram.com/club_3bee_cell/',
     facebook: 'https://www.facebook.com/profile.php?id=100089261689183',
-    youtube: 'https://youtube.com/@3beecell',
+    youtube: 'http://www.youtube.com/@3BEECELL',
     email: 'mailto:contact.3beecell@gmail.com',
     // Private club Instagram general group link (gated on LinksHubPage until approved)
     generalInstagramGroup: 'https://ig.me/j/r3Q0AQ3W5-PbRX4a/',
