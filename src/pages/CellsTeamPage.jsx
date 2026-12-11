@@ -145,20 +145,26 @@ export function CellsTeamPage() {
         </div>
 
         {/* Academic Supervisor Spotlight Card */}
-        <div className="relative overflow-hidden rounded-3xl border border-emerald-400/45 bg-gradient-to-br from-slate-950 via-emerald-950/90 to-slate-950 p-6 sm:p-7 text-white shadow-xl bio-dark-grid">
-          <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-amber-400 via-emerald-400 to-amber-400" />
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative overflow-hidden rounded-3xl border border-amber-500/40 bg-[#071a17] bg-gradient-to-br from-[#071a17] via-[#0c2620] to-[#0a191c] p-6 sm:p-7 text-white shadow-xl shadow-slate-950/25">
+          {/* Warm Honey-Gold top accent bar & subtle ambient glow */}
+          <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 inset-x-12 h-36 rounded-full bg-amber-400/12 blur-3xl"
+          />
+
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start sm:items-center gap-4">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400/20 to-emerald-500/25 text-amber-300 ring-2 ring-amber-400/45 shadow-lg">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/45 shadow-lg shadow-amber-500/10">
                 <CellIcon name={ACADEMIC_SUPERVISOR.icon} className="h-8 w-8" />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400/20 to-emerald-500/20 px-3 py-0.5 text-[11px] font-bold text-amber-300 ring-1 ring-amber-400/40">
-                    <Sparkles className="h-3 w-3 text-emerald-300" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-0.5 text-[11px] font-bold text-amber-300">
+                    <Sparkles className="h-3 w-3 text-amber-400" />
                     {ACADEMIC_SUPERVISOR.badge[lang]}
                   </span>
-                  <span className="inline-flex items-center rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-400/35">
+                  <span className="inline-flex items-center rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
                     {ACADEMIC_SUPERVISOR.role[lang]}
                   </span>
                 </div>
@@ -166,14 +172,14 @@ export function CellsTeamPage() {
                   {ACADEMIC_SUPERVISOR.fullLabel[lang]}
                 </h3>
                 {lang !== 'ar' && (
-                  <p className="text-xs font-semibold text-amber-300/90">
+                  <p className="text-xs font-semibold text-emerald-400">
                     {ACADEMIC_SUPERVISOR.arabicName}
                   </p>
                 )}
               </div>
             </div>
           </div>
-          <p className="mt-4 max-w-4xl text-sm leading-relaxed text-slate-300">
+          <p className="relative mt-4 max-w-4xl text-sm leading-relaxed text-slate-300">
             {ACADEMIC_SUPERVISOR.missions[lang]}
           </p>
         </div>
