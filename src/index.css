@@ -112,3 +112,25 @@
 .id-card-sheen:hover::after {
   animation: sheenSlide 1.2s ease-out;
 }
+
+/* Exclusive Obsidian & Brushed Honey-Gold VIP Tech Card shimmer */
+.vip-gold-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(251, 191, 36, 0.22),
+    rgba(254, 240, 138, 0.28),
+    rgba(251, 191, 36, 0.16),
+    transparent
+  );
+  transform: translateX(-130%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.vip-gold-shimmer:hover::after {
+  animation: sheenSlide 1.1s ease-out;
+}

@@ -127,11 +127,26 @@ export function LinksHubPage() {
     },
   ];
 
-  const myCellLabel = getLocalizedCellName(
-    profile?.cell?.slug,
+  const myPrimaryCellLabel = getLocalizedCellName(
+    profile?.cell?.slug || cellGroupInfo?.cell_slug,
     cellGroupInfo?.cell_name || profile?.cell?.name,
     lang
   );
+
+  const hasSecondaryCell = Boolean(
+    canAccessPrivateLinks &&
+      (profile?.secondary_cell_id ||
+        profile?.secondary_cell?.id ||
+        cellGroupInfo?.secondary_cell_id)
+  );
+
+  const mySecondaryCellLabel = hasSecondaryCell
+    ? getLocalizedCellName(
+        profile?.secondary_cell?.slug || cellGroupInfo?.secondary_cell_slug,
+        cellGroupInfo?.secondary_cell_name || profile?.secondary_cell?.name,
+        lang
+      )
+    : null;
 
   const privateGroupLinks = [
     {
@@ -146,12 +161,26 @@ export function LinksHubPage() {
       id: 'cell-instagram-group',
       title: t.linksPage.cellGroupTitle,
       subtitle: canAccessPrivateLinks
-        ? `${t.linksPage.cellGroupSubOpen} ${myCellLabel}`
+        ? `${t.linksPage.cellGroupSubOpen} ${myPrimaryCellLabel}`
         : t.linksPage.cellGroupSubLocked,
       href: cellGroupInfo?.whatsapp_link || CLUB_CONFIG.links.generalInstagramGroup,
       icon: MessageCircle,
       accent: 'from-emerald-500 to-teal-600',
     },
+    ...(hasSecondaryCell
+      ? [
+          {
+            id: 'secondary-cell-instagram-group',
+            title: t.linksPage.secondaryCellGroupTitle,
+            subtitle: `${t.linksPage.cellGroupSubOpen} ${mySecondaryCellLabel}`,
+            href:
+              cellGroupInfo?.secondary_whatsapp_link ||
+              CLUB_CONFIG.links.generalInstagramGroup,
+            icon: MessageCircle,
+            accent: 'from-teal-500 to-cyan-600',
+          },
+        ]
+      : []),
     {
       id: 'internal-announcements',
       title: t.linksPage.internalChannelTitle,

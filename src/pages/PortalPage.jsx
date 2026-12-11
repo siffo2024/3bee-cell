@@ -258,6 +258,17 @@ export function PortalPage() {
   };
 
   const cellGroupUrl = groupInfo?.whatsapp_link;
+  const hasSecondaryCell = Boolean(
+    profile?.secondary_cell_id || profile?.secondary_cell?.id || groupInfo?.secondary_cell_id
+  );
+  const secondaryCellLabel = hasSecondaryCell
+    ? getLocalizedCellName(
+        profile?.secondary_cell?.slug || groupInfo?.secondary_cell_slug,
+        groupInfo?.secondary_cell_name || profile?.secondary_cell?.name,
+        lang
+      )
+    : null;
+  const secondaryGroupUrl = groupInfo?.secondary_whatsapp_link;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -382,14 +393,37 @@ export function PortalPage() {
                   rel="noopener noreferrer"
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3 text-xs font-bold text-white shadow-md shadow-emerald-600/20 hover:brightness-105 transition-all"
                 >
-                  <Instagram className="h-4 w-4" />
-                  {t.portal.joinCellGroupBtn}
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <Instagram className="h-4 w-4 shrink-0" />
+                  <span className="truncate">
+                    {t.portal.joinCellGroupBtn} ({cellLabel})
+                  </span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                 </a>
               ) : (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
                   {t.portal.noGroupLink}
                 </div>
+              )}
+
+              {hasSecondaryCell && (
+                secondaryGroupUrl ? (
+                  <a
+                    href={secondaryGroupUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-cyan-600 px-5 py-3 text-xs font-bold text-white shadow-md shadow-teal-600/20 hover:brightness-105 transition-all"
+                  >
+                    <Instagram className="h-4 w-4 shrink-0" />
+                    <span className="truncate">
+                      {t.portal.joinSecondaryCellGroupBtn} ({secondaryCellLabel})
+                    </span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  </a>
+                ) : (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                    {secondaryCellLabel} — {t.portal.noGroupLink}
+                  </div>
+                )
               )}
 
               <a

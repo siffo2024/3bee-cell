@@ -1,21 +1,25 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  Award,
   BadgeCheck,
   Calendar,
   CheckCircle2,
+  Code2,
   Loader2,
   QrCode,
   Search,
   ShieldAlert,
   ShieldCheck,
+  Terminal,
   XCircle,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { BioLogo } from '../components/BioLogo';
 import { CLUB_CONFIG } from '../config/clubConfig';
-import { getLocalizedCellName } from '../data/clubStructure';
+import { getLocalizedCellName, resolveOfficialClubRole } from '../data/clubStructure';
 import { formatShortDate, getCellStyle, getInitials } from '../data/fallbackData';
+import { getVipTechProfile } from '../utils/vipTechCard';
 import { useLanguage } from '../context/LanguageContext';
 
 export function VerifyPage() {
@@ -77,6 +81,16 @@ export function VerifyPage() {
   const isValid = Boolean(result?.is_valid);
   const cellStyle = getCellStyle(result?.cell_color);
   const cellLabel = getLocalizedCellName(result?.cell_slug, result?.cell_name, lang);
+  const hasSecondaryCell = Boolean(result?.secondary_cell_id || result?.secondary_cell_name);
+  const secondaryStyle = getCellStyle(result?.secondary_cell_color);
+  const secondaryCellLabel = hasSecondaryCell
+    ? getLocalizedCellName(result?.secondary_cell_slug, result?.secondary_cell_name, lang)
+    : null;
+
+  const clubRoleInfo = isValid ? resolveOfficialClubRole(result, lang) : null;
+  const vipTech = isValid ? getVipTechProfile(result?.full_name, lang) : null;
+  const VipIcon = vipTech?.icon === 'Terminal' ? Terminal : Code2;
+
   const locale = lang === 'ar' ? 'ar-DZ' : lang === 'en' ? 'en-GB' : 'fr-FR';
 
   return (
@@ -89,15 +103,21 @@ export function VerifyPage() {
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-3xl border border-white/10 bg-white shadow-2xl">
+        <div
+          className={`overflow-hidden rounded-3xl shadow-2xl ${
+            vipTech
+              ? 'vip-gold-shimmer relative border border-amber-400/60 bg-[#05080a] bg-gradient-to-br from-[#05080a] via-[#0b1316] to-[#070b0d] text-white shadow-[0_24px_60px_-14px_rgba(234,179,8,0.28)]'
+              : 'border border-white/10 bg-white'
+          }`}
+        >
           {loading ? (
-            <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+            <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center bg-white">
               <Loader2 className="h-9 w-9 animate-spin text-emerald-600" />
               <p className="text-sm font-semibold text-slate-700">{t.verify.checking}</p>
               <p className="font-mono text-xs text-slate-400">{id}</p>
             </div>
           ) : errorMsg ? (
-            <div className="p-8 text-center">
+            <div className="p-8 text-center bg-white">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
                 <ShieldAlert className="h-7 w-7" />
               </div>
@@ -106,7 +126,109 @@ export function VerifyPage() {
               </h1>
               <p className="mt-2 text-sm text-slate-600">{errorMsg}</p>
             </div>
+          ) : isValid && vipTech ? (
+            /* EXCLUSIVE OBSIDIAN & BRUSHED HONEY-GOLD VIP TECH VERIFICATION VIEW */
+            <>
+              <div className="h-1.5 w-full bg-gradient-to-r from-amber-600 via-yellow-300 to-amber-500" />
+              <div className="relative border-b border-amber-400/30 bg-gradient-to-r from-amber-500/20 via-yellow-400/10 to-emerald-500/15 px-6 py-5 text-white">
+                <div className="flex items-center justify-center gap-2.5">
+                  <CheckCircle2 className="h-7 w-7 shrink-0 text-amber-400" />
+                  <h1 className="text-xl font-black tracking-tight text-white">
+                    {t.verify.validTitle}
+                  </h1>
+                </div>
+                <p className="mt-1 text-center font-mono text-[11px] font-bold tracking-[0.18em] text-amber-300">
+                  {vipTech.editionLabel} • {CLUB_CONFIG.academicSeason}
+                </p>
+              </div>
+
+              <div className="relative p-6 sm:p-8">
+                <div className="flex flex-col items-center text-center">
+                  {result.avatar_url ? (
+                    <img
+                      src={result.avatar_url}
+                      alt={result.full_name}
+                      className="h-24 w-24 rounded-3xl object-cover ring-4 ring-amber-400/65 shadow-lg shadow-amber-500/20"
+                    />
+                  ) : (
+                    <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-amber-500/25 to-slate-900 text-2xl font-black text-amber-300 ring-4 ring-amber-400/55">
+                      {getInitials(result.full_name)}
+                    </div>
+                  )}
+
+                  <div className="mt-4">
+                    <span className="inline-flex items-center gap-2 rounded-xl border border-amber-400/55 bg-gradient-to-r from-amber-500/20 via-yellow-400/15 to-amber-500/10 px-3.5 py-1.5 text-xs font-extrabold text-amber-200 shadow-[0_0_24px_rgba(245,158,11,0.22)]">
+                      <VipIcon className="h-4 w-4 text-amber-300" />
+                      {vipTech.tag}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex items-center gap-1.5">
+                    <h2 className="text-2xl font-black text-white">{result.full_name}</h2>
+                    <BadgeCheck className="h-6 w-6 text-amber-400" />
+                  </div>
+
+                  <p className="mt-1 text-sm text-slate-300">
+                    {[result.academic_year, result.specialty].filter(Boolean).join(' • ') ||
+                      CLUB_CONFIG.name}
+                  </p>
+
+                  {clubRoleInfo?.isSpecific && (
+                    <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-300">
+                      <Award className="h-3.5 w-3.5" />
+                      {clubRoleInfo.label}
+                    </span>
+                  )}
+
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    <span className="inline-flex items-center rounded-full border border-amber-400/40 bg-white/10 px-3 py-1 text-xs font-bold text-amber-100">
+                      {cellLabel}
+                    </span>
+                    {secondaryCellLabel && (
+                      <span className="inline-flex items-center rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-200">
+                        {secondaryCellLabel}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      {t.verify.activePill}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border border-amber-400/30 bg-white/[0.04] p-4 text-xs">
+                  <div>
+                    <p className="font-semibold uppercase tracking-wider text-amber-200/60">
+                      {t.verify.idLabel}
+                    </p>
+                    <p className="mt-0.5 font-mono text-sm font-bold text-amber-300">
+                      {result.member_code}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-semibold uppercase tracking-wider text-amber-200/60">
+                      {t.verify.sinceLabel}
+                    </p>
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-sm font-bold text-white">
+                      <Calendar className="h-3.5 w-3.5 text-amber-400" />
+                      {formatShortDate(result.joined_at, lang)}
+                    </p>
+                  </div>
+                </div>
+
+                {checkedAt && (
+                  <p className="mt-4 text-center text-[11px] text-slate-400">
+                    {t.verify.verifiedAt}{' '}
+                    {checkedAt.toLocaleString(locale, {
+                      dateStyle: 'short',
+                      timeStyle: 'medium',
+                    })}
+                  </p>
+                )}
+              </div>
+            </>
           ) : isValid ? (
+            /* STANDARD VERIFIED MEMBER CARD */
             <>
               <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-5 text-white">
                 <div className="flex items-center justify-center gap-2.5">
@@ -141,7 +263,23 @@ export function VerifyPage() {
                     <BadgeCheck className="h-6 w-6 text-emerald-500" />
                   </div>
 
-                  <p className="mt-1 text-sm text-slate-500">
+                  {/* Official Club Role Highlight */}
+                  {clubRoleInfo && (
+                    <span
+                      className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+                        clubRoleInfo.isSpecific
+                          ? 'border-amber-300 bg-amber-50 text-amber-900'
+                          : 'border-slate-200 bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {clubRoleInfo.isSpecific && (
+                        <Award className="h-3.5 w-3.5 text-amber-600" />
+                      )}
+                      {clubRoleInfo.label}
+                    </span>
+                  )}
+
+                  <p className="mt-1.5 text-sm text-slate-500">
                     {[result.academic_year, result.specialty].filter(Boolean).join(' • ') ||
                       CLUB_CONFIG.name}
                   </p>
@@ -152,6 +290,13 @@ export function VerifyPage() {
                     >
                       {cellLabel}
                     </span>
+                    {secondaryCellLabel && (
+                      <span
+                        className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${secondaryStyle.badge}`}
+                      >
+                        {secondaryCellLabel}
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
                       <ShieldCheck className="h-3.5 w-3.5" />
                       {t.verify.activePill}

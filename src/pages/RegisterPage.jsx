@@ -51,6 +51,7 @@ export function RegisterPage() {
     academicYear: academicYears[0],
     specialty: '',
     cellId: '',
+    secondaryCellId: '',
     customSkills: '',
   });
 
@@ -124,7 +125,17 @@ export function RegisterPage() {
   );
 
   const handleFieldChange = (field) => (e) => {
-    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+    const val = e.target.value;
+    setForm((prev) => {
+      if (field === 'cellId') {
+        return {
+          ...prev,
+          cellId: val,
+          secondaryCellId: prev.secondaryCellId === val ? '' : prev.secondaryCellId,
+        };
+      }
+      return { ...prev, [field]: val };
+    });
     if (errorMsg) setErrorMsg('');
   };
 
@@ -219,6 +230,11 @@ export function RegisterPage() {
         avatarUrl = await uploadMemberAvatar(avatarFile, 'registrations');
       }
 
+      const secondaryCellClean =
+        form.secondaryCellId && form.secondaryCellId !== form.cellId
+          ? form.secondaryCellId
+          : null;
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password: form.password,
@@ -230,6 +246,7 @@ export function RegisterPage() {
             specialty,
             skills: skills || null,
             cell_id: form.cellId || null,
+            secondary_cell_id: secondaryCellClean,
             avatar_url: avatarUrl,
           },
         },
@@ -242,7 +259,7 @@ export function RegisterPage() {
         throw error;
       }
 
-      // If auto-signed-in, also ensure fields including skills are synced cleanly
+      // If auto-signed-in, also ensure fields including skills & secondary_cell_id are synced cleanly
       if (data?.session && data?.user) {
         const updatePayload = {
           full_name: fullName,
@@ -250,6 +267,7 @@ export function RegisterPage() {
           academic_year: form.academicYear,
           specialty,
           cell_id: form.cellId || null,
+          secondary_cell_id: secondaryCellClean,
           avatar_url: avatarUrl,
           skills: skills || null,
         };
@@ -258,10 +276,20 @@ export function RegisterPage() {
           .update(updatePayload)
           .eq('id', data.user.id);
 
-        // Fallback if supabase_upgrade_v2.sql hasn't been executed yet
-        if (updateErr && updateErr.message?.toLowerCase().includes('skills')) {
-          const { skills: _ignored, ...withoutSkills } = updatePayload;
-          await supabase.from('profiles').update(withoutSkills).eq('id', data.user.id);
+        // Graceful fallback if v2/v3 SQL hasn't been executed yet
+        if (updateErr) {
+          const fallbackPayload = {
+            full_name: fullName,
+            phone,
+            academic_year: form.academicYear,
+            specialty,
+            cell_id: form.cellId || null,
+            avatar_url: avatarUrl,
+          };
+          if (!updateErr.message?.toLowerCase().includes('skills')) {
+            fallbackPayload.skills = skills || null;
+          }
+          await supabase.from('profiles').update(fallbackPayload).eq('id', data.user.id);
         }
         await refreshProfile();
       }
@@ -560,28 +588,58 @@ export function RegisterPage() {
           </div>
         </div>
 
-        {/* Desired Cell */}
-        <div>
-          <label
-            htmlFor="reg-cell"
-            className="block text-xs font-bold uppercase tracking-wider text-slate-700"
-          >
-            {t.register.desiredCell}
-          </label>
-          <select
-            id="reg-cell"
-            required
-            disabled={cellsLoading}
-            value={form.cellId}
-            onChange={handleFieldChange('cellId')}
-            className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 disabled:opacity-60"
-          >
-            {localizedCells.map((cell) => (
-              <option key={cell.id} value={cell.id}>
-                {cell.emoji} {cell.localizedName}
-              </option>
-            ))}
-          </select>
+        {/* Primary Cell (Required) + Optional Secondary Cell (Max 2 Cells) */}
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="reg-cell"
+                className="block text-xs font-bold uppercase tracking-wider text-slate-700"
+              >
+                {t.register.desiredCell}
+              </label>
+              <select
+                id="reg-cell"
+                required
+                disabled={cellsLoading}
+                value={form.cellId}
+                onChange={handleFieldChange('cellId')}
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 disabled:opacity-60"
+              >
+                {localizedCells.map((cell) => (
+                  <option key={cell.id} value={cell.id}>
+                    {cell.emoji} {cell.localizedName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="reg-secondary-cell"
+                className="block text-xs font-bold uppercase tracking-wider text-slate-700"
+              >
+                {t.register.secondaryCell}
+              </label>
+              <select
+                id="reg-secondary-cell"
+                disabled={cellsLoading}
+                value={form.secondaryCellId}
+                onChange={handleFieldChange('secondaryCellId')}
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 disabled:opacity-60"
+              >
+                <option value="">{t.register.noSecondaryCell}</option>
+                {localizedCells
+                  .filter((cell) => cell.id !== form.cellId)
+                  .map((cell) => (
+                    <option key={cell.id} value={cell.id}>
+                      {cell.emoji} {cell.localizedName}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-500">{t.register.twoCellsHint}</p>
         </div>
 
         {/* SKILLS / مهاراتك (Feature Upgrade 1) */}

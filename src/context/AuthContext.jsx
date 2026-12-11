@@ -15,14 +15,28 @@ export function AuthProvider({ children }) {
       return null;
     }
 
-    const { data, error } = await supabase
+    // Disambiguate primary and optional secondary cell foreign keys (v3 schema)
+    let { data, error } = await supabase
       .from('profiles')
-      .select(`*, cell:cells(${CELL_PUBLIC_COLUMNS})`)
+      .select(
+        `*, cell:cells!profiles_cell_id_fkey(${CELL_PUBLIC_COLUMNS}), secondary_cell:cells!profiles_secondary_cell_id_fkey(${CELL_PUBLIC_COLUMNS})`
+      )
       .eq('id', userId)
       .maybeSingle();
 
+    // Graceful fallback if supabase_upgrade_v3.sql hasn't been applied yet
+    if (error && (error.message?.includes('secondary_cell') || error.code === 'PGRST200')) {
+      const fallbackRes = await supabase
+        .from('profiles')
+        .select(`*, cell:cells!profiles_cell_id_fkey(${CELL_PUBLIC_COLUMNS})`)
+        .eq('id', userId)
+        .maybeSingle();
+      data = fallbackRes.data;
+      error = fallbackRes.error;
+    }
+
     if (error) {
-      console.error('[BioClub] Erreur chargement profil:', error.message);
+      console.error('[3BEE CELL] Erreur chargement profil:', error.message);
       setProfile(null);
       return null;
     }

@@ -27,13 +27,13 @@ export const ACADEMIC_SUPERVISOR = {
   },
   name: {
     ar: 'أ. بن العربي العربي',
-    fr: 'Pr. Ben El Arbi El Arbi',
-    en: 'Prof. Ben El Arbi El Arbi',
+    fr: 'Pr. Benlarbi Larbi',
+    en: 'Prof. Benlarbi Larbi',
   },
   fullLabel: {
     ar: 'الأستاذ المشرف: أ. بن العربي العربي',
-    fr: 'Enseignant Encadrant : Pr. Ben El Arbi El Arbi',
-    en: 'Academic Supervisor: Prof. Ben El Arbi El Arbi',
+    fr: 'Enseignant Encadrant : Pr. Benlarbi Larbi',
+    en: 'Academic Supervisor: Prof. Benlarbi Larbi',
   },
   arabicName: 'أ. بن العربي العربي',
   missions: {
@@ -491,4 +491,224 @@ export function getLocalizedCellName(slug, fallbackName, lang = 'fr') {
   const meta = OFFICIAL_CELL_BY_SLUG[canonicalSlug];
   if (meta) return meta.name[lang] || meta.name.fr;
   return fallbackName || (lang === 'ar' ? 'عضو عام' : lang === 'en' ? 'General Member' : 'Membre Général');
+}
+
+/**
+ * Liste des postes officiels suggérés pour l'édition rapide par l'Admin.
+ */
+export const CLUB_ROLE_PRESETS = [
+  {
+    value: 'Présidente du Club',
+    ar: 'رئيس النادي',
+    fr: 'Présidente du Club',
+    en: 'Club President',
+  },
+  {
+    value: 'Vice-Présidente',
+    ar: 'نائب الرئيس',
+    fr: 'Vice-Présidente',
+    en: 'Vice President',
+  },
+  {
+    value: 'Enseignant Encadrant',
+    ar: 'الأستاذ المشرف',
+    fr: 'Enseignant Encadrant',
+    en: 'Academic Supervisor',
+  },
+  {
+    value: 'Secrétaire général',
+    ar: 'الأمين العام',
+    fr: 'Secrétaire général',
+    en: 'Secretary General',
+  },
+  {
+    value: 'Gestion & Administration',
+    ar: 'مسؤول التسيير والإدارة',
+    fr: 'Gestion & Administration',
+    en: 'Management & Administration',
+  },
+  {
+    value: 'Coordination interne',
+    ar: 'مسؤول التنسيق الداخلي',
+    fr: 'Coordination interne',
+    en: 'Internal Coordination',
+  },
+  {
+    value: 'Relations extérieures',
+    ar: 'مسؤول العلاقات الخارجية',
+    fr: 'Relations extérieures',
+    en: 'External Relations',
+  },
+  {
+    value: 'Ressources humaines',
+    ar: 'مسؤول الموارد البشرية',
+    fr: 'Ressources humaines',
+    en: 'Human Resources',
+  },
+  {
+    value: 'Trésorerie',
+    ar: 'مسؤول المالية',
+    fr: 'Trésorerie',
+    en: 'Treasury & Finance',
+  },
+  {
+    value: 'Logistique',
+    ar: 'مسؤول اللوجستيك',
+    fr: 'Logistique',
+    en: 'Logistics',
+  },
+  {
+    value: 'Responsable de Cellule',
+    ar: 'رئيس(ة) خلية',
+    fr: 'Responsable de Cellule',
+    en: 'Cell Head',
+  },
+  {
+    value: 'Adjoint(e) de Cellule',
+    ar: 'نائب(ة) خلية',
+    fr: 'Adjoint(e) de Cellule',
+    en: 'Cell Deputy',
+  },
+  {
+    value: 'Coordinateur / Coordinatrice',
+    ar: 'منسق(ة) خلية',
+    fr: 'Coordinateur / Coordinatrice',
+    en: 'Cell Coordinator',
+  },
+];
+
+function normalizeForMatch(value = '') {
+  return value
+    .toString()
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[^a-z0-9\u0600-\u06ff\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function matchesOfficialPerson(memberName, entryNameObj) {
+  const normMember = normalizeForMatch(memberName);
+  if (!normMember) return false;
+  const memberTokens = normMember.split(' ').filter(Boolean);
+  if (memberTokens.length === 0) return false;
+
+  const candidates = [entryNameObj?.ar, entryNameObj?.fr, entryNameObj?.en]
+    .filter(Boolean)
+    .map((c) => normalizeForMatch(c).replace(/^(pr|prof|dr|أ)\s+/g, '').trim());
+
+  for (const cand of candidates) {
+    if (!cand) continue;
+    if (normMember === cand) return true;
+
+    const candTokens = cand.split(' ').filter(Boolean);
+    // Match all tokens regardless of First/Last name order
+    if (
+      candTokens.length >= 2 &&
+      candTokens.every((t) => memberTokens.includes(t))
+    ) {
+      return true;
+    }
+
+    // Match distinctive surname (first token in family-first entries, length >= 6)
+    const familyToken = candTokens[0];
+    if (
+      candTokens.length >= 2 &&
+      familyToken &&
+      familyToken.length >= 6 &&
+      memberTokens.includes(familyToken)
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Résout le poste officiel affiché sur la Carte Membre et la page de vérification QR :
+ * 1. Priorité au champ `profiles.club_role` défini par l'Admin (traduit si poste connu)
+ * 2. Correspondance automatique intelligente avec la structure officielle (Direction, Conseil, Cellules)
+ * 3. Repli propre sur Membre / عضو / Member
+ */
+export function resolveOfficialClubRole(profile, lang = 'fr') {
+  const rawCustomRole = (profile?.club_role || '').trim();
+  if (rawCustomRole) {
+    const normCustom = normalizeForMatch(rawCustomRole);
+    const matchedPreset = CLUB_ROLE_PRESETS.find(
+      (p) =>
+        normalizeForMatch(p.value) === normCustom ||
+        normalizeForMatch(p.ar) === normCustom ||
+        normalizeForMatch(p.fr) === normCustom ||
+        normalizeForMatch(p.en) === normCustom
+    );
+    if (matchedPreset) {
+      return {
+        label: matchedPreset[lang] || matchedPreset.fr,
+        isSpecific: true,
+        source: 'explicit',
+      };
+    }
+    return {
+      label: rawCustomRole,
+      isSpecific: true,
+      source: 'explicit',
+    };
+  }
+
+  const fullName = profile?.full_name || '';
+  if (fullName) {
+    if (matchesOfficialPerson(fullName, ACADEMIC_SUPERVISOR.name)) {
+      return {
+        label: ACADEMIC_SUPERVISOR.role[lang] || ACADEMIC_SUPERVISOR.role.fr,
+        isSpecific: true,
+        source: 'auto',
+      };
+    }
+
+    for (const leader of LEADERSHIP_TEAM) {
+      if (matchesOfficialPerson(fullName, leader.name)) {
+        return {
+          label: leader.role[lang] || leader.role.fr,
+          isSpecific: true,
+          source: 'auto',
+        };
+      }
+    }
+
+    for (const officer of EXECUTIVE_COUNCIL) {
+      if (matchesOfficialPerson(fullName, officer.name)) {
+        return {
+          label: officer.role[lang] || officer.role.fr,
+          isSpecific: true,
+          source: 'auto',
+        };
+      }
+    }
+
+    for (const cell of OFFICIAL_CELLS) {
+      for (const off of cell.officers) {
+        if (matchesOfficialPerson(fullName, off.name)) {
+          const roleTitle = off.title[lang] || off.title.fr;
+          const cellTitle = cell.name[lang] || cell.name.fr;
+          return {
+            label: `${roleTitle} — ${cellTitle}`,
+            isSpecific: true,
+            source: 'auto',
+          };
+        }
+      }
+    }
+  }
+
+  return {
+    label: lang === 'ar' ? 'عضو' : lang === 'en' ? 'Member' : 'Membre',
+    isSpecific: false,
+    source: 'default',
+  };
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   Archive,
+  Award,
   Calendar,
   CalendarPlus,
   Check,
@@ -13,6 +14,7 @@ import {
   Instagram,
   Loader2,
   Mail,
+  Pencil,
   Phone,
   Plus,
   RefreshCw,
@@ -29,7 +31,13 @@ import {
   X,
 } from 'lucide-react';
 import { CELL_PUBLIC_COLUMNS, supabase } from '../lib/supabase';
-import { getLocalizedCellName, localizeCell } from '../data/clubStructure';
+import {
+  CLUB_ROLE_PRESETS,
+  getLocalizedCellName,
+  localizeCell,
+  resolveOfficialClubRole,
+} from '../data/clubStructure';
+import { getVipTechProfile } from '../utils/vipTechCard';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../components/Toast';
@@ -74,11 +82,19 @@ export function AdminPage() {
   const [participations, setParticipations] = useState([]);
 
   const [applicantCells, setApplicantCells] = useState({});
+  const [applicantSecondaryCells, setApplicantSecondaryCells] = useState({});
+  const [applicantRoles, setApplicantRoles] = useState({});
 
   const [memberSearch, setMemberSearch] = useState('');
   const [activityFilter, setActivityFilter] = useState('all');
   const [selectedRollCallEventId, setSelectedRollCallEventId] = useState('');
   const [suspendTarget, setSuspendTarget] = useState(null);
+  const [editMemberTarget, setEditMemberTarget] = useState(null);
+  const [editMemberDraft, setEditMemberDraft] = useState({
+    cell_id: '',
+    secondary_cell_id: '',
+    club_role: '',
+  });
 
   const [eventForm, setEventForm] = useState({
     title: '',
@@ -102,10 +118,12 @@ export function AdminPage() {
   const loadAllAdminData = useCallback(async () => {
     setLoading(true);
     try {
-      const [profilesRes, cellsRes, adminCellsRes, eventsRes, partsRes] = await Promise.all([
+      const [profilesResInit, cellsRes, adminCellsRes, eventsRes, partsRes] = await Promise.all([
         supabase
           .from('profiles')
-          .select(`*, cell:cells(${CELL_PUBLIC_COLUMNS})`)
+          .select(
+            `*, cell:cells!profiles_cell_id_fkey(${CELL_PUBLIC_COLUMNS}), secondary_cell:cells!profiles_secondary_cell_id_fkey(${CELL_PUBLIC_COLUMNS})`
+          )
           .order('created_at', { ascending: false }),
         supabase
           .from('cells')
@@ -123,6 +141,18 @@ export function AdminPage() {
           )
           .order('committed_at', { ascending: false }),
       ]);
+
+      let profilesRes = profilesResInit;
+      if (
+        profilesRes.error &&
+        (profilesRes.error.message?.includes('secondary_cell') ||
+          profilesRes.error.code === 'PGRST200')
+      ) {
+        profilesRes = await supabase
+          .from('profiles')
+          .select(`*, cell:cells!profiles_cell_id_fkey(${CELL_PUBLIC_COLUMNS})`)
+          .order('created_at', { ascending: false });
+      }
 
       if (profilesRes.error) throw profilesRes.error;
       if (eventsRes.error) throw eventsRes.error;
@@ -220,12 +250,19 @@ export function AdminPage() {
       if (activityFilter !== 'all' && m.activityLevel !== activityFilter) return false;
       if (!q) return true;
       const cellLabel = getLocalizedCellName(m.cell?.slug, m.cell?.name, lang).toLowerCase();
+      const secondaryCellLabel = m.secondary_cell_id
+        ? getLocalizedCellName(m.secondary_cell?.slug, m.secondary_cell?.name, lang).toLowerCase()
+        : '';
+      const roleLabel = resolveOfficialClubRole(m, lang).label.toLowerCase();
       return (
         m.full_name?.toLowerCase().includes(q) ||
         m.member_code?.toLowerCase().includes(q) ||
         m.email?.toLowerCase().includes(q) ||
         m.skills?.toLowerCase().includes(q) ||
-        cellLabel.includes(q)
+        m.club_role?.toLowerCase().includes(q) ||
+        roleLabel.includes(q) ||
+        cellLabel.includes(q) ||
+        secondaryCellLabel.includes(q)
       );
     });
   }, [managedMembers, memberSearch, activityFilter, lang]);
@@ -269,16 +306,45 @@ export function AdminPage() {
     setBusyId(applicant.id);
     try {
       const assignedCellId = applicantCells[applicant.id] ?? applicant.cell_id ?? null;
-      const { error } = await supabase
+      const rawSecondary =
+        applicantSecondaryCells[applicant.id] !== undefined
+          ? applicantSecondaryCells[applicant.id]
+          : applicant.secondary_cell_id ?? '';
+      const assignedSecondaryId =
+        rawSecondary && rawSecondary !== assignedCellId ? rawSecondary : null;
+      const assignedRole =
+        (applicantRoles[applicant.id] !== undefined
+          ? applicantRoles[applicant.id]
+          : applicant.club_role ?? ''
+        ).trim() || null;
+
+      const fullPayload = {
+        status: 'approved',
+        cell_id: assignedCellId,
+        secondary_cell_id: assignedSecondaryId,
+        club_role: assignedRole,
+        approved_at: new Date().toISOString(),
+        suspended_at: null,
+        rejection_reason: null,
+      };
+
+      let { error } = await supabase
         .from('profiles')
-        .update({
-          status: 'approved',
-          cell_id: assignedCellId,
-          approved_at: new Date().toISOString(),
-          suspended_at: null,
-          rejection_reason: null,
-        })
+        .update(fullPayload)
         .eq('id', applicant.id);
+
+      // Graceful fallback if v3 columns haven't been added yet
+      if (
+        error &&
+        (error.message?.includes('secondary_cell_id') || error.message?.includes('club_role'))
+      ) {
+        const { secondary_cell_id: _s, club_role: _r, ...basePayload } = fullPayload;
+        const retryRes = await supabase
+          .from('profiles')
+          .update(basePayload)
+          .eq('id', applicant.id);
+        error = retryRes.error;
+      }
 
       if (error) throw error;
 
@@ -286,6 +352,51 @@ export function AdminPage() {
         type: 'success',
         title: `${applicant.full_name} — ${t.badges.approved}`,
       });
+      await loadAllAdminData();
+    } catch (err) {
+      showToast({ type: 'error', title: 'Error', description: err?.message });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openEditMemberModal = (member) => {
+    setEditMemberTarget(member);
+    setEditMemberDraft({
+      cell_id: member.cell_id || '',
+      secondary_cell_id: member.secondary_cell_id || '',
+      club_role: member.club_role || '',
+    });
+  };
+
+  const handleSaveMemberEdits = async () => {
+    if (!editMemberTarget) return;
+    setBusyId(editMemberTarget.id);
+    try {
+      const primaryId = editMemberDraft.cell_id || null;
+      const secondaryId =
+        editMemberDraft.secondary_cell_id &&
+        editMemberDraft.secondary_cell_id !== primaryId
+          ? editMemberDraft.secondary_cell_id
+          : null;
+      const clubRole = editMemberDraft.club_role.trim() || null;
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          cell_id: primaryId,
+          secondary_cell_id: secondaryId,
+          club_role: clubRole,
+        })
+        .eq('id', editMemberTarget.id);
+
+      if (error) throw error;
+
+      showToast({
+        type: 'success',
+        title: `${editMemberTarget.full_name} — ${t.admin.saveMemberBtn}`,
+      });
+      setEditMemberTarget(null);
       await loadAllAdminData();
     } catch (err) {
       showToast({ type: 'error', title: 'Error', description: err?.message });
@@ -648,8 +759,23 @@ export function AdminPage() {
                   {pendingApplicants.map((applicant) => {
                     const selectedCell =
                       applicantCells[applicant.id] ?? applicant.cell_id ?? '';
+                    const selectedSecondaryCell =
+                      applicantSecondaryCells[applicant.id] !== undefined
+                        ? applicantSecondaryCells[applicant.id]
+                        : applicant.secondary_cell_id ?? '';
+                    const selectedRole =
+                      applicantRoles[applicant.id] !== undefined
+                        ? applicantRoles[applicant.id]
+                        : applicant.club_role ?? '';
                     const isBusy = busyId === applicant.id;
                     const skills = parseSkillsList(applicant.skills);
+                    const hasTwoCells = Boolean(
+                      selectedSecondaryCell && selectedSecondaryCell !== selectedCell
+                    );
+                    const autoRolePreview = resolveOfficialClubRole(
+                      { ...applicant, club_role: selectedRole },
+                      lang
+                    );
 
                     return (
                       <div
@@ -671,9 +797,16 @@ export function AdminPage() {
 
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <h3 className="truncate text-base font-extrabold text-slate-900">
-                                {applicant.full_name}
-                              </h3>
+                              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                <h3 className="truncate text-base font-extrabold text-slate-900">
+                                  {applicant.full_name}
+                                </h3>
+                                {hasTwoCells && (
+                                  <span className="rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-800">
+                                    {t.admin.twoCellsBadge}
+                                  </span>
+                                )}
+                              </div>
                               <MemberStatusBadge status="pending" />
                             </div>
                             <p className="mt-0.5 text-xs text-slate-600">
@@ -721,31 +854,92 @@ export function AdminPage() {
                           )}
                         </div>
 
-                        {/* Cell selector + Accept / Reject */}
-                        <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-3 border-t border-slate-100 pt-4">
-                          <div className="flex-1">
-                            <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                              {t.admin.assignedCell}
-                            </label>
-                            <select
-                              value={selectedCell}
+                        {/* Primary + Secondary Cell selectors + Optional Club Role */}
+                        <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                {t.admin.assignedCell}
+                              </label>
+                              <select
+                                value={selectedCell}
+                                onChange={(e) => {
+                                  const nextPrimary = e.target.value;
+                                  setApplicantCells((prev) => ({
+                                    ...prev,
+                                    [applicant.id]: nextPrimary,
+                                  }));
+                                  if (selectedSecondaryCell === nextPrimary) {
+                                    setApplicantSecondaryCells((prev) => ({
+                                      ...prev,
+                                      [applicant.id]: '',
+                                    }));
+                                  }
+                                }}
+                                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
+                              >
+                                {localizedCells.map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.emoji} {c.localizedName}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                {t.admin.secondaryCellLabel}
+                              </label>
+                              <select
+                                value={selectedSecondaryCell}
+                                onChange={(e) =>
+                                  setApplicantSecondaryCells((prev) => ({
+                                    ...prev,
+                                    [applicant.id]: e.target.value,
+                                  }))
+                                }
+                                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
+                              >
+                                <option value="">{t.admin.noSecondaryOption}</option>
+                                {localizedCells
+                                  .filter((c) => c.id !== selectedCell)
+                                  .map((c) => (
+                                    <option key={c.id} value={c.id}>
+                                      {c.emoji} {c.localizedName}
+                                    </option>
+                                  ))}
+                              </select>
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                {t.admin.clubRoleLabel}
+                              </label>
+                              {autoRolePreview.isSpecific && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 border border-amber-200">
+                                  <Award className="h-3 w-3 text-amber-600" />
+                                  {autoRolePreview.label}
+                                </span>
+                              )}
+                            </div>
+                            <input
+                              type="text"
+                              list="club-role-presets"
+                              value={selectedRole}
                               onChange={(e) =>
-                                setApplicantCells((prev) => ({
+                                setApplicantRoles((prev) => ({
                                   ...prev,
                                   [applicant.id]: e.target.value,
                                 }))
                               }
-                              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
-                            >
-                              {localizedCells.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.emoji} {c.localizedName}
-                                </option>
-                              ))}
-                            </select>
+                              placeholder={t.admin.clubRolePlaceholder}
+                              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                            />
                           </div>
 
-                          <div className="flex items-center gap-2 sm:self-end">
+                          <div className="flex items-center justify-end gap-2 pt-1">
                             <button
                               type="button"
                               disabled={isBusy}
@@ -997,6 +1191,15 @@ export function AdminPage() {
                             member.cell?.name,
                             lang
                           );
+                          const secondaryCellLabel = member.secondary_cell_id
+                            ? getLocalizedCellName(
+                                member.secondary_cell?.slug,
+                                member.secondary_cell?.name,
+                                lang
+                              )
+                            : null;
+                          const clubRoleInfo = resolveOfficialClubRole(member, lang);
+                          const vipInfo = getVipTechProfile(member.full_name, lang);
 
                           return (
                             <tr
@@ -1023,14 +1226,27 @@ export function AdminPage() {
                                     </span>
                                   )}
                                   <div className="min-w-0">
-                                    <p className="truncate font-bold text-slate-900">
-                                      {member.full_name}
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <p className="truncate font-bold text-slate-900">
+                                        {member.full_name}
+                                      </p>
                                       {member.role === 'admin' && (
-                                        <span className="ms-1.5 rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold text-amber-400">
+                                        <span className="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold text-amber-400">
                                           Admin
                                         </span>
                                       )}
-                                    </p>
+                                      {vipInfo && (
+                                        <span className="rounded bg-gradient-to-r from-slate-950 to-amber-900 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-300 border border-amber-400/50">
+                                          VIP TECH
+                                        </span>
+                                      )}
+                                    </div>
+                                    {clubRoleInfo.isSpecific && (
+                                      <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-amber-700">
+                                        <Award className="h-3 w-3 shrink-0" />
+                                        {clubRoleInfo.label}
+                                      </p>
+                                    )}
                                     <div className="flex items-center gap-2 text-[11px] text-slate-500">
                                       <Link
                                         to={`/verify/${encodeURIComponent(member.member_code)}`}
@@ -1044,8 +1260,17 @@ export function AdminPage() {
                                   </div>
                                 </div>
                               </td>
-                              <td className="py-3.5 px-3 font-medium text-slate-700">
-                                {cellLabel}
+                              <td className="py-3.5 px-3">
+                                <div className="flex flex-col gap-1">
+                                  <span className="inline-flex w-fit items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                                    {cellLabel}
+                                  </span>
+                                  {secondaryCellLabel && (
+                                    <span className="inline-flex w-fit items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-teal-800">
+                                      + {secondaryCellLabel}
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                               <td className="py-3.5 px-3 max-w-[200px]">
                                 {skills.length > 0 ? (
@@ -1081,31 +1306,43 @@ export function AdminPage() {
                                 {member.stats.noShow}
                               </td>
                               <td className="py-3.5 ps-3 text-end">
-                                {isSelf ? (
-                                  <span className="text-[11px] font-medium text-slate-400">
-                                    {t.admin.yourAccount}
-                                  </span>
-                                ) : member.status === 'suspended' ? (
+                                <div className="inline-flex items-center justify-end gap-1.5">
                                   <button
                                     type="button"
                                     disabled={busyId === member.id}
-                                    onClick={() => handleReactivateMember(member)}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
+                                    onClick={() => openEditMemberModal(member)}
+                                    title={t.admin.editMemberBtn}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-900 transition-colors"
                                   >
-                                    <RotateCcw className="h-3.5 w-3.5" />
-                                    {t.admin.reactivate}
+                                    <Pencil className="h-3.5 w-3.5" />
                                   </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    disabled={busyId === member.id}
-                                    onClick={() => setSuspendTarget(member)}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition-colors"
-                                  >
-                                    <UserX className="h-3.5 w-3.5" />
-                                    {t.admin.suspendBtn}
-                                  </button>
-                                )}
+
+                                  {isSelf ? (
+                                    <span className="text-[11px] font-medium text-slate-400">
+                                      {t.admin.yourAccount}
+                                    </span>
+                                  ) : member.status === 'suspended' ? (
+                                    <button
+                                      type="button"
+                                      disabled={busyId === member.id}
+                                      onClick={() => handleReactivateMember(member)}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
+                                    >
+                                      <RotateCcw className="h-3.5 w-3.5" />
+                                      {t.admin.reactivate}
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      disabled={busyId === member.id}
+                                      onClick={() => setSuspendTarget(member)}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition-colors"
+                                    >
+                                      <UserX className="h-3.5 w-3.5" />
+                                      {t.admin.suspendBtn}
+                                    </button>
+                                  )}
+                                </div>
                               </td>
                             </tr>
                           );
@@ -1594,6 +1831,173 @@ export function AdminPage() {
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Shared Role Presets Datalist */}
+      <datalist id="club-role-presets">
+        {CLUB_ROLE_PRESETS.map((preset) => (
+          <option key={preset.value} value={preset[lang] || preset.fr} />
+        ))}
+      </datalist>
+
+      {/* Edit Member Cells & Official Club Role Modal */}
+      {editMemberTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl animate-fade-up space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+                  <Award className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900">
+                    {t.admin.editModalTitle}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {editMemberTarget.full_name} • {editMemberTarget.member_code}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditMemberTarget(null)}
+                className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                    {t.admin.assignedCell}
+                  </label>
+                  <select
+                    value={editMemberDraft.cell_id}
+                    onChange={(e) => {
+                      const nextPrimary = e.target.value;
+                      setEditMemberDraft((prev) => ({
+                        ...prev,
+                        cell_id: nextPrimary,
+                        secondary_cell_id:
+                          prev.secondary_cell_id === nextPrimary
+                            ? ''
+                            : prev.secondary_cell_id,
+                      }));
+                    }}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                  >
+                    {localizedCells.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.emoji} {c.localizedName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                    {t.admin.secondaryCellLabel}
+                  </label>
+                  <select
+                    value={editMemberDraft.secondary_cell_id}
+                    onChange={(e) =>
+                      setEditMemberDraft((prev) => ({
+                        ...prev,
+                        secondary_cell_id: e.target.value,
+                      }))
+                    }
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                  >
+                    <option value="">{t.admin.noSecondaryOption}</option>
+                    {localizedCells
+                      .filter((c) => c.id !== editMemberDraft.cell_id)
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.emoji} {c.localizedName}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  {t.admin.clubRoleLabel}
+                </label>
+                <input
+                  type="text"
+                  list="club-role-presets"
+                  value={editMemberDraft.club_role}
+                  onChange={(e) =>
+                    setEditMemberDraft((prev) => ({
+                      ...prev,
+                      club_role: e.target.value,
+                    }))
+                  }
+                  placeholder={t.admin.clubRolePlaceholder}
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none"
+                />
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {CLUB_ROLE_PRESETS.slice(0, 8).map((preset) => (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      onClick={() =>
+                        setEditMemberDraft((prev) => ({
+                          ...prev,
+                          club_role: preset.value,
+                        }))
+                      }
+                      className="rounded-full border border-amber-200 bg-amber-50/70 px-2.5 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-100 transition-colors"
+                    >
+                      {preset[lang] || preset.fr}
+                    </button>
+                  ))}
+                  {editMemberDraft.club_role && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditMemberDraft((prev) => ({ ...prev, club_role: '' }))
+                      }
+                      className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-slate-200"
+                    >
+                      Auto / Reset
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                onClick={() => setEditMemberTarget(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                {t.admin.cancel}
+              </button>
+              <button
+                type="button"
+                disabled={busyId === editMemberTarget.id}
+                onClick={handleSaveMemberEdits}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {busyId === editMemberTarget.id ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Save className="h-3.5 w-3.5" />
+                )}
+                {t.admin.saveMemberBtn}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

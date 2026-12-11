@@ -87,6 +87,9 @@ export function CellsTeamPage() {
       if (m.cell_id) {
         counts[m.cell_id] = (counts[m.cell_id] || 0) + 1;
       }
+      if (m.secondary_cell_id && m.secondary_cell_id !== m.cell_id) {
+        counts[m.secondary_cell_id] = (counts[m.secondary_cell_id] || 0) + 1;
+      }
     }
     return counts;
   }, [members]);
@@ -94,18 +97,27 @@ export function CellsTeamPage() {
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return members.filter((m) => {
-      if (selectedCellId !== 'all' && m.cell_id !== selectedCellId) {
+      if (
+        selectedCellId !== 'all' &&
+        m.cell_id !== selectedCellId &&
+        m.secondary_cell_id !== selectedCellId
+      ) {
         return false;
       }
       if (!q) return true;
       const cellLabel = getLocalizedCellName(m.cell_slug, m.cell_name, lang).toLowerCase();
+      const secondaryCellLabel = m.secondary_cell_id
+        ? getLocalizedCellName(m.secondary_cell_slug, m.secondary_cell_name, lang).toLowerCase()
+        : '';
       return (
         m.full_name?.toLowerCase().includes(q) ||
         m.member_code?.toLowerCase().includes(q) ||
         m.specialty?.toLowerCase().includes(q) ||
         m.academic_year?.toLowerCase().includes(q) ||
         m.skills?.toLowerCase().includes(q) ||
-        cellLabel.includes(q)
+        m.club_role?.toLowerCase().includes(q) ||
+        cellLabel.includes(q) ||
+        secondaryCellLabel.includes(q)
       );
     });
   }, [members, searchQuery, selectedCellId, lang]);
@@ -460,6 +472,11 @@ export function CellsTeamPage() {
             {filteredMembers.map((member) => {
               const cellStyle = getCellStyle(member.cell_color);
               const cellName = getLocalizedCellName(member.cell_slug, member.cell_name, lang);
+              const hasSecondary = Boolean(member.secondary_cell_id);
+              const secondaryStyle = getCellStyle(member.secondary_cell_color);
+              const secondaryName = hasSecondary
+                ? getLocalizedCellName(member.secondary_cell_slug, member.secondary_cell_name, lang)
+                : null;
               const skills = parseSkillsList(member.skills);
 
               return (
@@ -493,12 +510,19 @@ export function CellsTeamPage() {
                       {[member.academic_year, member.specialty].filter(Boolean).join(' • ') ||
                         t.cellsPage.studentFallback}
                     </p>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       <span
                         className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${cellStyle.badge}`}
                       >
                         {cellName}
                       </span>
+                      {secondaryName && (
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${secondaryStyle.badge}`}
+                        >
+                          {secondaryName}
+                        </span>
+                      )}
                       <Link
                         to={`/verify/${encodeURIComponent(member.member_code)}`}
                         className="font-mono text-[11px] font-semibold text-slate-400 hover:text-emerald-600 transition-colors"
