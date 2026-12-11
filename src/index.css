@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Cairo", "Tajawal", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "Cairo", "Tajawal", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-forest-950: #061018;
+  --color-forest-900: #0f172a;
+  --color-forest-800: #132333;
+  --color-emerald-brand: #10b981;
+  --color-honey-500: #eab308;
+  --color-honey-600: #ca8a04;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  html[dir="rtl"] {
+    font-family: var(--font-arabic);
+  }
+
+  body {
+    background-color: #f8fafc;
+    color: #0f172a;
+    overflow-x: hidden;
+  }
+}
+
+/* Subtle scientific dot-grid with warm honey-emerald tint */
+.bio-grid-pattern {
+  background-image:
+    radial-gradient(rgba(16, 185, 129, 0.14) 1px, transparent 1px),
+    radial-gradient(circle at 90% 10%, rgba(234, 179, 8, 0.08), transparent 40%);
+  background-size: 24px 24px, 100% 100%;
+}
+
+/* Deep Forest Slate + Emerald + Subtle Honey Gold glow */
+.bio-dark-grid {
+  background-image:
+    radial-gradient(circle at 18% 20%, rgba(16, 185, 129, 0.22), transparent 45%),
+    radial-gradient(circle at 82% 18%, rgba(234, 179, 8, 0.16), transparent 40%),
+    radial-gradient(circle at 80% 82%, rgba(20, 184, 166, 0.16), transparent 46%),
+    radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px;
+}
+
+/* Frosted glass card */
+.glass-card {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+/* Smooth entry & ambient float animations */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes sheenSlide {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.id-card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(250, 204, 21, 0.12),
+    transparent
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.id-card-sheen:hover::after {
+  animation: sheenSlide 1.2s ease-out;
+}
