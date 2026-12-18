@@ -304,30 +304,32 @@ export function VerifyPage() {
               {/* Golden Mihrab Arch Divider with Centered ۞ */}
               <MihrabArchDivider className="-mt-3 px-6" />
 
-              <div className="relative px-6 pb-7 pt-4 sm:px-8 sm:pb-8">
+              <div className="relative px-6 pb-7 pt-5 sm:px-8 sm:pb-8">
                 <div className="flex flex-col items-center text-center">
-                  {/* Crowned Avatar with Slowly Rotating 8-Point Khatam Star Halo */}
-                  <div className="relative flex h-36 w-36 items-center justify-center">
+                  {/* Crowned Avatar with Clearly Visible Rotating 8-Point Khatam Star Halo */}
+                  <div className="relative my-5 inline-flex h-44 w-44 items-center justify-center overflow-visible">
+                    {/* Soft warm golden aura behind the star */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-3 rounded-full bg-amber-400/20 blur-2xl"
+                      className="pointer-events-none absolute z-0 h-36 w-36 rounded-full bg-amber-400/20 blur-2xl"
                     />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 flex items-center justify-center text-amber-300/35"
-                    >
-                      <KhatamStar className="h-36 w-36 animate-khatam-spin" strokeWidth={1.25} />
-                    </div>
+                    {/* Rotating 8-point golden Khatam star (z-0, significantly larger than w-24 avatar) */}
+                    <KhatamStar
+                      className="pointer-events-none absolute z-0 h-44 w-44 text-amber-400/60 drop-shadow-[0_0_12px_rgba(251,191,36,0.45)] animate-khatam-spin"
+                      strokeWidth={1.65}
+                      fillOpacity={0.12}
+                    />
 
-                    <div className="relative rounded-[1.6rem] p-1 ring-2 ring-amber-400 shadow-[0_0_28px_rgba(251,191,36,0.3)] bg-[#041b16]">
+                    {/* Avatar frame layered cleanly above at z-10 */}
+                    <div className="relative z-10 rounded-[1.55rem] bg-[#041b16] p-1 ring-2 ring-amber-400 shadow-[0_0_28px_rgba(251,191,36,0.32)]">
                       {result.avatar_url ? (
                         <img
                           src={result.avatar_url}
                           alt={result.full_name}
-                          className="h-24 w-24 rounded-[1.3rem] object-cover ring-2 ring-amber-300/60"
+                          className="h-24 w-24 rounded-[1.25rem] object-cover ring-2 ring-amber-300/60"
                         />
                       ) : (
-                        <div className="flex h-24 w-24 items-center justify-center rounded-[1.3rem] bg-gradient-to-br from-emerald-900 to-[#041b16] text-2xl font-extrabold text-amber-300 ring-2 ring-amber-300/60">
+                        <div className="flex h-24 w-24 items-center justify-center rounded-[1.25rem] bg-gradient-to-br from-emerald-900 to-[#041b16] text-2xl font-extrabold text-amber-300 ring-2 ring-amber-300/60">
                           {getInitials(result.full_name)}
                         </div>
                       )}

@@ -105,7 +105,11 @@ export function ZelligeBackdrop({
 /**
  * Étoile islamique octogonale (Khatam / Rub el Hizb) en SVG inline.
  */
-export function KhatamStar({ className = 'h-6 w-6', strokeWidth = 1.8 }) {
+export function KhatamStar({
+  className = 'h-6 w-6',
+  strokeWidth = 1.8,
+  fillOpacity = 0,
+}) {
   return (
     <svg
       viewBox="0 0 48 48"
@@ -120,6 +124,8 @@ export function KhatamStar({ className = 'h-6 w-6', strokeWidth = 1.8 }) {
         width="26"
         height="26"
         rx="1.5"
+        fill={fillOpacity > 0 ? 'currentColor' : 'none'}
+        fillOpacity={fillOpacity}
         stroke="currentColor"
         strokeWidth={strokeWidth}
       />
@@ -130,6 +136,8 @@ export function KhatamStar({ className = 'h-6 w-6', strokeWidth = 1.8 }) {
         height="26"
         rx="1.5"
         transform="rotate(45 24 24)"
+        fill={fillOpacity > 0 ? 'currentColor' : 'none'}
+        fillOpacity={fillOpacity}
         stroke="currentColor"
         strokeWidth={strokeWidth}
       />
