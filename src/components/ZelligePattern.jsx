@@ -166,3 +166,41 @@ export function ZelligeCornerOrnaments() {
     </div>
   );
 }
+
+/**
+ * Ligne décorative en arc Mihrab / Andalou doré avec étoile octogonale centrée (۞).
+ */
+export function MihrabArchDivider({ className = '' }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`relative flex items-center justify-center ${className}`}
+    >
+      <svg
+        viewBox="0 0 420 26"
+        className="h-6 w-full max-w-md text-amber-400/75"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        preserveAspectRatio="none"
+      >
+        {/* Left delicate gold line sloping into pointed Maghrebi arch */}
+        <path
+          d="M0 14 H145 C172 14 184 3 210 2 C236 3 248 14 275 14 H420"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeOpacity="0.85"
+        />
+        {/* Subtle secondary inner arch accent */}
+        <path
+          d="M90 18 H155 C178 18 190 9 210 8 C230 9 242 18 265 18 H330"
+          stroke="#34d399"
+          strokeWidth="0.8"
+          strokeOpacity="0.45"
+        />
+      </svg>
+      <span className="absolute inline-flex h-6 w-6 items-center justify-center rounded-full border border-amber-400/60 bg-[#041b16] text-xs font-bold text-amber-300 shadow-[0_0_12px_rgba(250,204,21,0.35)]">
+        ۞
+      </span>
+    </div>
+  );
+}

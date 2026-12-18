@@ -134,3 +134,54 @@
 .vip-gold-shimmer:hover::after {
   animation: sheenSlide 1.1s ease-out;
 }
+
+/* Serene rotating Khatam halo & metallic gold pill shimmer for Royal Mishkat Verification */
+@keyframes khatamSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes goldPillSweep {
+  0%, 65% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+.animate-khatam-spin {
+  animation: khatamSpin 48s linear infinite;
+}
+
+.mishkat-pill-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.mishkat-pill-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(253, 224, 71, 0.28),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  animation: goldPillSweep 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-khatam-spin,
+  .mishkat-pill-shimmer::after {
+    animation: none;
+  }
+}

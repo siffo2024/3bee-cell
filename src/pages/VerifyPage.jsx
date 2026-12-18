@@ -21,7 +21,12 @@ import { getLocalizedCellName, resolveOfficialClubRole } from '../data/clubStruc
 import { formatShortDate, getCellStyle, getInitials } from '../data/fallbackData';
 import { getVipTechProfile } from '../utils/vipTechCard';
 import { getMishkatLeaderProfile } from '../utils/mishkatCard';
-import { KhatamStar } from '../components/ZelligePattern';
+import {
+  KhatamStar,
+  MihrabArchDivider,
+  ZelligeBackdrop,
+  ZelligeCornerOrnaments,
+} from '../components/ZelligePattern';
 import { useLanguage } from '../context/LanguageContext';
 
 export function VerifyPage() {
@@ -107,10 +112,12 @@ export function VerifyPage() {
         </div>
 
         <div
-          className={`overflow-hidden rounded-3xl shadow-2xl ${
+          className={`overflow-hidden shadow-2xl ${
             vipTech
-              ? 'vip-gold-shimmer relative border border-amber-400/60 bg-[#05080a] bg-gradient-to-br from-[#05080a] via-[#0b1316] to-[#070b0d] text-white shadow-[0_24px_60px_-14px_rgba(234,179,8,0.28)]'
-              : 'border border-white/10 bg-white'
+              ? 'vip-gold-shimmer relative rounded-3xl border border-amber-400/60 bg-[#05080a] bg-gradient-to-br from-[#05080a] via-[#0b1316] to-[#070b0d] text-white shadow-[0_24px_60px_-14px_rgba(234,179,8,0.28)]'
+              : mishkatHonor
+              ? 'relative rounded-[2rem] border-2 border-amber-400/60 bg-[#041b16] bg-gradient-to-br from-[#041b16] via-[#083127] to-[#031410] text-white shadow-[0_0_50px_rgba(234,179,8,0.18)]'
+              : 'rounded-3xl border border-white/10 bg-white'
           }`}
         >
           {loading ? (
@@ -230,8 +237,193 @@ export function VerifyPage() {
                 )}
               </div>
             </>
+          ) : isValid && mishkatHonor ? (
+            /* ROYAL ALGERIAN ZELLIGE & ISLAMIC GEOMETRIC VERIFICATION EDITION (Dekhissi Fatna ONLY) */
+            <>
+              {/* Full-card Algerian Zellige tiling + Inner inset gold geometric frame + 4 corner filigree ornaments */}
+              <ZelligeBackdrop
+                className="opacity-[0.17]"
+                goldColor="#facc15"
+                emeraldColor="#34d399"
+                tileSize={58}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-2.5 rounded-[1.5rem] ring-1 ring-amber-300/25"
+              />
+              <ZelligeCornerOrnaments />
+
+              {/* Soft warm ambient golden & royal emerald radial glows */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 inset-x-10 h-48 rounded-full bg-amber-400/18 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-24 inset-x-12 h-48 rounded-full bg-emerald-400/16 blur-3xl"
+              />
+
+              {/* Top golden filigree bar */}
+              <div className="relative h-1.5 w-full bg-gradient-to-r from-amber-500 via-yellow-300 to-emerald-400" />
+
+              {/* Ornate Royal Header Banner */}
+              <div className="relative overflow-hidden bg-[#031712]/75 px-6 pb-5 pt-6 text-center text-white">
+                <ZelligeBackdrop
+                  className="opacity-[0.24]"
+                  goldColor="#fbbf24"
+                  emeraldColor="#10b981"
+                  tileSize={44}
+                />
+
+                <div className="relative space-y-2.5">
+                  <div className="flex items-center justify-center gap-2.5">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-amber-400/50 bg-emerald-500/20 shadow-[0_0_16px_rgba(250,204,21,0.3)]">
+                      <CheckCircle2 className="h-5 w-5 text-amber-300" />
+                    </span>
+                    <h1 className="text-xl font-extrabold tracking-tight text-white drop-shadow-[0_1px_10px_rgba(250,204,21,0.2)]">
+                      {t.verify.validTitle}
+                    </h1>
+                  </div>
+
+                  {/* Calligraphic Mishkat Ribbon */}
+                  <div className="inline-flex flex-col items-center rounded-2xl border border-amber-400/45 bg-black/30 px-4 py-1.5 backdrop-blur-sm">
+                    <p className="text-xs sm:text-sm font-extrabold tracking-wide text-amber-300">
+                      {lang === 'ar'
+                        ? `فضاء مِشكاة • « ${mishkatHonor.sloganAr} »`
+                        : `${mishkatHonor.spaceName} • « ${mishkatHonor.slogan} »`}
+                    </p>
+                    {lang !== 'ar' && (
+                      <p className="mt-0.5 text-[11px] font-bold text-emerald-200/90">
+                        فضاء مِشكاة • « {mishkatHonor.sloganAr} »
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Golden Mihrab Arch Divider with Centered ۞ */}
+              <MihrabArchDivider className="-mt-3 px-6" />
+
+              <div className="relative px-6 pb-7 pt-4 sm:px-8 sm:pb-8">
+                <div className="flex flex-col items-center text-center">
+                  {/* Crowned Avatar with Slowly Rotating 8-Point Khatam Star Halo */}
+                  <div className="relative flex h-36 w-36 items-center justify-center">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-3 rounded-full bg-amber-400/20 blur-2xl"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 flex items-center justify-center text-amber-300/35"
+                    >
+                      <KhatamStar className="h-36 w-36 animate-khatam-spin" strokeWidth={1.25} />
+                    </div>
+
+                    <div className="relative rounded-[1.6rem] p-1 ring-2 ring-amber-400 shadow-[0_0_28px_rgba(251,191,36,0.3)] bg-[#041b16]">
+                      {result.avatar_url ? (
+                        <img
+                          src={result.avatar_url}
+                          alt={result.full_name}
+                          className="h-24 w-24 rounded-[1.3rem] object-cover ring-2 ring-amber-300/60"
+                        />
+                      ) : (
+                        <div className="flex h-24 w-24 items-center justify-center rounded-[1.3rem] bg-gradient-to-br from-emerald-900 to-[#041b16] text-2xl font-extrabold text-amber-300 ring-2 ring-amber-300/60">
+                          {getInitials(result.full_name)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Luminous Member Name + Gold Verified Icon */}
+                  <div className="mt-2 flex items-center justify-center gap-2">
+                    <h2 className="text-2xl sm:text-[1.7rem] font-extrabold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(250,204,21,0.28)]">
+                      {result.full_name}
+                    </h2>
+                    <BadgeCheck className="h-6 w-6 shrink-0 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]" />
+                  </div>
+
+                  {/* Primary Centerpiece Mishkat Honor Pill (Metallic Gold Shimmer + Twin Khatam Stars) */}
+                  <div className="mt-3">
+                    <span className="mishkat-pill-shimmer inline-flex items-center gap-2 rounded-full border border-amber-300/75 bg-gradient-to-r from-[#2c2107] via-[#4a350a] to-[#2c2107] px-4 py-1.5 text-xs sm:text-sm font-extrabold text-amber-200 shadow-[0_0_28px_rgba(234,179,8,0.26)]">
+                      <KhatamStar className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={2.2} />
+                      <span>{mishkatHonor.honorBadge}</span>
+                      <KhatamStar className="h-4 w-4 shrink-0 text-amber-300" strokeWidth={2.2} />
+                    </span>
+                  </div>
+
+                  {/* Secondary Club Role & Academic Info (Dark Emerald Glassmorphic Pills) */}
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    {clubRoleInfo?.isSpecific && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-emerald-950/75 px-3 py-1 text-xs font-bold text-amber-200 backdrop-blur-sm">
+                        <Award className="h-3.5 w-3.5 text-amber-400" />
+                        {clubRoleInfo.label}
+                      </span>
+                    )}
+                    {(result.academic_year || result.specialty) && (
+                      <span className="inline-flex items-center rounded-full border border-emerald-400/30 bg-black/25 px-3 py-1 text-xs font-semibold text-emerald-100/90 backdrop-blur-sm">
+                        {[result.academic_year, result.specialty].filter(Boolean).join(' • ')}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Cells & Active Status Pills (Harmonious Dark Emerald-Gold) */}
+                  <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+                    <span className="inline-flex items-center rounded-full border border-amber-400/30 bg-emerald-950/70 px-3 py-1 text-xs font-bold text-emerald-200">
+                      {cellLabel}
+                    </span>
+                    {secondaryCellLabel && (
+                      <span className="inline-flex items-center rounded-full border border-amber-400/30 bg-emerald-950/70 px-3 py-1 text-xs font-bold text-emerald-200">
+                        {secondaryCellLabel}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/45 bg-emerald-900/60 px-3 py-1 text-xs font-bold text-emerald-200">
+                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
+                      {t.verify.activePill}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Frosted Gold-Bordered Info Box */}
+                <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border border-amber-400/30 bg-black/30 p-4 text-xs backdrop-blur-md">
+                  <div>
+                    <p className="font-semibold uppercase tracking-wider text-amber-300/80">
+                      {t.verify.idLabel}
+                    </p>
+                    <p className="mt-0.5 font-mono text-sm font-bold text-white">
+                      {result.member_code}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-semibold uppercase tracking-wider text-amber-300/80">
+                      {t.verify.sinceLabel}
+                    </p>
+                    <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-bold text-white">
+                      <Calendar className="h-3.5 w-3.5 text-amber-400" />
+                      {formatShortDate(result.joined_at, lang)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Ornate Gold Horizontal Divider (— ۞ —) + Live Verification Timestamp */}
+                <div className="mt-5 flex items-center gap-3">
+                  <div className="h-px flex-1 bg-gradient-to-r from-transparent via-amber-400/45 to-amber-400/20" />
+                  <span className="text-xs font-bold text-amber-300/85">۞</span>
+                  <div className="h-px flex-1 bg-gradient-to-l from-transparent via-amber-400/45 to-amber-400/20" />
+                </div>
+
+                {checkedAt && (
+                  <p className="mt-3 text-center text-[11px] font-medium text-amber-200/60">
+                    {t.verify.verifiedAt}{' '}
+                    {checkedAt.toLocaleString(locale, {
+                      dateStyle: 'short',
+                      timeStyle: 'medium',
+                    })}
+                  </p>
+                )}
+              </div>
+            </>
           ) : isValid ? (
-            /* STANDARD VERIFIED MEMBER CARD */
+            /* STANDARD VERIFIED MEMBER CARD (Untouched White Card) */
             <>
               <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-5 text-white">
                 <div className="flex items-center justify-center gap-2.5">
@@ -266,29 +458,21 @@ export function VerifyPage() {
                     <BadgeCheck className="h-6 w-6 text-emerald-500" />
                   </div>
 
-                  {/* Official Club Role Highlight + Subtle Mishkat Honor Badge */}
-                  <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-                    {clubRoleInfo && (
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
-                          clubRoleInfo.isSpecific
-                            ? 'border-amber-300 bg-amber-50 text-amber-900'
-                            : 'border-slate-200 bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        {clubRoleInfo.isSpecific && (
-                          <Award className="h-3.5 w-3.5 text-amber-600" />
-                        )}
-                        {clubRoleInfo.label}
-                      </span>
-                    )}
-                    {mishkatHonor && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/70 bg-[#05241e] px-3 py-1 text-xs font-extrabold text-amber-300 shadow-sm">
-                        <KhatamStar className="h-3.5 w-3.5 text-amber-400" strokeWidth={2.2} />
-                        {mishkatHonor.honorBadge}
-                      </span>
-                    )}
-                  </div>
+                  {/* Official Club Role Highlight */}
+                  {clubRoleInfo && (
+                    <span
+                      className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+                        clubRoleInfo.isSpecific
+                          ? 'border-amber-300 bg-amber-50 text-amber-900'
+                          : 'border-slate-200 bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {clubRoleInfo.isSpecific && (
+                        <Award className="h-3.5 w-3.5 text-amber-600" />
+                      )}
+                      {clubRoleInfo.label}
+                    </span>
+                  )}
 
                   <p className="mt-1.5 text-sm text-slate-500">
                     {[result.academic_year, result.specialty].filter(Boolean).join(' • ') ||
