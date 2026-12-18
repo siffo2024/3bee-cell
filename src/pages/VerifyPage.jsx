@@ -20,6 +20,8 @@ import { CLUB_CONFIG } from '../config/clubConfig';
 import { getLocalizedCellName, resolveOfficialClubRole } from '../data/clubStructure';
 import { formatShortDate, getCellStyle, getInitials } from '../data/fallbackData';
 import { getVipTechProfile } from '../utils/vipTechCard';
+import { getMishkatLeaderProfile } from '../utils/mishkatCard';
+import { KhatamStar } from '../components/ZelligePattern';
 import { useLanguage } from '../context/LanguageContext';
 
 export function VerifyPage() {
@@ -89,6 +91,7 @@ export function VerifyPage() {
 
   const clubRoleInfo = isValid ? resolveOfficialClubRole(result, lang) : null;
   const vipTech = isValid ? getVipTechProfile(result?.full_name, lang) : null;
+  const mishkatHonor = isValid ? getMishkatLeaderProfile(result?.full_name, lang) : null;
   const VipIcon = vipTech?.icon === 'Terminal' ? Terminal : Code2;
 
   const locale = lang === 'ar' ? 'ar-DZ' : lang === 'en' ? 'en-GB' : 'fr-FR';
@@ -263,21 +266,29 @@ export function VerifyPage() {
                     <BadgeCheck className="h-6 w-6 text-emerald-500" />
                   </div>
 
-                  {/* Official Club Role Highlight */}
-                  {clubRoleInfo && (
-                    <span
-                      className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
-                        clubRoleInfo.isSpecific
-                          ? 'border-amber-300 bg-amber-50 text-amber-900'
-                          : 'border-slate-200 bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {clubRoleInfo.isSpecific && (
-                        <Award className="h-3.5 w-3.5 text-amber-600" />
-                      )}
-                      {clubRoleInfo.label}
-                    </span>
-                  )}
+                  {/* Official Club Role Highlight + Subtle Mishkat Honor Badge */}
+                  <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                    {clubRoleInfo && (
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+                          clubRoleInfo.isSpecific
+                            ? 'border-amber-300 bg-amber-50 text-amber-900'
+                            : 'border-slate-200 bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {clubRoleInfo.isSpecific && (
+                          <Award className="h-3.5 w-3.5 text-amber-600" />
+                        )}
+                        {clubRoleInfo.label}
+                      </span>
+                    )}
+                    {mishkatHonor && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/70 bg-[#05241e] px-3 py-1 text-xs font-extrabold text-amber-300 shadow-sm">
+                        <KhatamStar className="h-3.5 w-3.5 text-amber-400" strokeWidth={2.2} />
+                        {mishkatHonor.honorBadge}
+                      </span>
+                    )}
+                  </div>
 
                   <p className="mt-1.5 text-sm text-slate-500">
                     {[result.academic_year, result.specialty].filter(Boolean).join(' • ') ||

@@ -24,10 +24,13 @@ import { supabase, uploadMemberAvatar } from '../lib/supabase';
 import { CLUB_CONFIG } from '../config/clubConfig';
 import { getLocalizedCellName } from '../data/clubStructure';
 import { DigitalIdCard } from '../components/DigitalIdCard';
+import { MishkatIdCard } from '../components/MishkatIdCard';
+import { KhatamStar } from '../components/ZelligePattern';
 import { FullscreenCardModal } from '../components/FullscreenCardModal';
 import { CommitmentModal } from '../components/CommitmentModal';
 import { AttendanceBadge } from '../components/StatusBadge';
 import { useToast } from '../components/Toast';
+import { getMishkatLeaderProfile } from '../utils/mishkatCard';
 import {
   EVENT_TYPE_META,
   formatEventDate,
@@ -46,6 +49,7 @@ export function PortalPage() {
   const [downloadingPng, setDownloadingPng] = useState(false);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [activeCardTab, setActiveCardTab] = useState('standard'); // 'standard' | 'mishkat'
 
   const [groupInfo, setGroupInfo] = useState(null);
   const [events, setEvents] = useState([]);
@@ -132,6 +136,11 @@ export function PortalPage() {
   }, [myParticipations]);
 
   const memberSkills = useMemo(() => parseSkillsList(profile?.skills), [profile?.skills]);
+  const mishkatProfile = useMemo(
+    () => getMishkatLeaderProfile(profile?.full_name, lang),
+    [profile?.full_name, lang]
+  );
+  const showingMishkatCard = Boolean(mishkatProfile && activeCardTab === 'mishkat');
   const cellLabel = getLocalizedCellName(
     profile?.cell?.slug,
     groupInfo?.cell_name || profile?.cell?.name,
@@ -145,10 +154,12 @@ export function PortalPage() {
       const dataUrl = await toPng(cardRef.current, {
         cacheBust: true,
         pixelRatio: 3,
-        backgroundColor: '#020617',
+        backgroundColor: showingMishkatCard ? '#041d18' : '#020617',
       });
       const link = document.createElement('a');
-      link.download = `3BEE-CELL-Carte-${profile?.member_code || 'Member'}.png`;
+      link.download = showingMishkatCard
+        ? `3BEE-CELL-Mishkat-${profile?.member_code || 'Head'}.png`
+        : `3BEE-CELL-Carte-${profile?.member_code || 'Member'}.png`;
       link.href = dataUrl;
       document.body.appendChild(link);
       link.click();
@@ -333,8 +344,53 @@ export function PortalPage() {
               </Link>
             </div>
 
+            {/* Exclusive Dual-Card Switcher (only for Dekhissi Fatna — Head of Mishkat Space) */}
+            {mishkatProfile && (
+              <div
+                className="mb-4 grid grid-cols-2 gap-1.5 rounded-2xl border border-amber-300/60 bg-slate-100/90 p-1"
+                role="tablist"
+                aria-label="Card Edition Switcher"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!showingMishkatCard}
+                  onClick={() => setActiveCardTab('standard')}
+                  className={`rounded-xl px-3 py-2 text-xs font-bold transition-all ${
+                    !showingMishkatCard
+                      ? 'bg-slate-950 text-white shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {t.portal.clubCardTab}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={showingMishkatCard}
+                  onClick={() => setActiveCardTab('mishkat')}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition-all ${
+                    showingMishkatCard
+                      ? 'bg-[#05241e] text-amber-300 ring-1 ring-amber-400/60 shadow-sm'
+                      : 'text-emerald-800 hover:bg-emerald-50'
+                  }`}
+                >
+                  <KhatamStar className="h-3.5 w-3.5 text-amber-400" strokeWidth={2.2} />
+                  {t.portal.mishkatCardTab}
+                </button>
+              </div>
+            )}
+
             <div className="flex justify-center">
-              <DigitalIdCard ref={cardRef} profile={profile} />
+              {showingMishkatCard ? (
+                <MishkatIdCard
+                  ref={cardRef}
+                  profile={profile}
+                  mishkat={mishkatProfile}
+                />
+              ) : (
+                <DigitalIdCard ref={cardRef} profile={profile} />
+              )}
             </div>
 
             <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -703,6 +759,8 @@ export function PortalPage() {
         open={fullscreenOpen}
         onClose={() => setFullscreenOpen(false)}
         profile={profile}
+        cardVariant={showingMishkatCard ? 'mishkat' : 'standard'}
+        mishkat={mishkatProfile}
       />
 
       <CommitmentModal

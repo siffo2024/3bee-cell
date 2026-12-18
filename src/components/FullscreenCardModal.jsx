@@ -1,9 +1,16 @@
 import { useEffect } from 'react';
 import { Camera, X } from 'lucide-react';
 import { DigitalIdCard } from './DigitalIdCard';
+import { MishkatIdCard } from './MishkatIdCard';
 import { useLanguage } from '../context/LanguageContext';
 
-export function FullscreenCardModal({ open, onClose, profile }) {
+export function FullscreenCardModal({
+  open,
+  onClose,
+  profile,
+  cardVariant = 'standard',
+  mishkat = null,
+}) {
   const { t } = useLanguage();
 
   useEffect(() => {
@@ -20,6 +27,8 @@ export function FullscreenCardModal({ open, onClose, profile }) {
   }, [open, onClose]);
 
   if (!open) return null;
+
+  const isMishkat = cardVariant === 'mishkat' && Boolean(mishkat);
 
   return (
     <div
@@ -38,7 +47,11 @@ export function FullscreenCardModal({ open, onClose, profile }) {
       </button>
 
       <div className="w-full max-w-[420px] animate-fade-up">
-        <DigitalIdCard profile={profile} />
+        {isMishkat ? (
+          <MishkatIdCard profile={profile} mishkat={mishkat} />
+        ) : (
+          <DigitalIdCard profile={profile} />
+        )}
       </div>
 
       <div className="mt-6 flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-500/10 px-4 py-2 text-center text-xs font-medium text-amber-200">

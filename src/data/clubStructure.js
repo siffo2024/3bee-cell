@@ -434,6 +434,52 @@ export const OFFICIAL_CELLS = [
   },
 ];
 
+/**
+ * فضاءات النادي (Club Spaces) — مساحات مفتوحة مستقلة عن الخلايا الست الأساسية
+ * قابلة للتوسع مستقبلاً (مثل مجتمع اللغات وغيرها).
+ */
+export const CLUB_SPACES = [
+  {
+    id: 'mishkat',
+    slug: 'mishkat',
+    theme: 'zellige-mishkat',
+    name: {
+      ar: 'فضاء مِشكاة',
+      fr: 'Espace Mishkat',
+      en: 'Mishkat Space',
+    },
+    arabicTitle: 'فضاء مِشكاة',
+    categoryBadge: {
+      ar: 'فضاء قرآني وتعليمي',
+      fr: 'Espace Coranique & Éducatif',
+      en: 'Quranic & Educational Space',
+    },
+    slogan: {
+      ar: 'بالقرآن نرتقي',
+      fr: 'Par le Coran, nous nous élevons',
+      en: 'Through the Quran, we rise',
+    },
+    description: {
+      ar: 'مساحة قرآنية وتعليمية داخل النادي لتعزيز الارتباط بكتاب الله عبر مجالس التلاوة، التجويد، والمسابقات الهادفة.',
+      fr: 'Un espace coranique et éducatif au sein du club dédié à la récitation, au Tajwid et aux rencontres enrichissantes.',
+      en: 'A Quranic and educational space within the club fostering connection with the Quran through recitation, Tajwid, and meaningful gatherings.',
+    },
+    head: {
+      name: {
+        ar: 'دخيسي فاطنة',
+        fr: 'Dekhissi Fatna',
+        en: 'Dekhissi Fatna',
+      },
+      arabicName: 'دخيسي فاطنة',
+      role: {
+        ar: 'مسؤولة فضاء مِشكاة',
+        fr: "Responsable de l'Espace Mishkat",
+        en: 'Head of Mishkat Space',
+      },
+    },
+  },
+];
+
 const OFFICIAL_CELL_BY_SLUG = Object.fromEntries(
   OFFICIAL_CELLS.map((cell) => [cell.slug, cell])
 );

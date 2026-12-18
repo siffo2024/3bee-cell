@@ -13,9 +13,11 @@ import {
   Users,
 } from 'lucide-react';
 import { CellIcon } from '../components/CellIcon';
+import { KhatamStar, ZelligeBackdrop } from '../components/ZelligePattern';
 import { CELL_PUBLIC_COLUMNS, isMissingSchemaError, supabase } from '../lib/supabase';
 import {
   ACADEMIC_SUPERVISOR,
+  CLUB_SPACES,
   EXECUTIVE_COUNCIL,
   LEADERSHIP_TEAM,
   getLocalizedCellName,
@@ -377,6 +379,124 @@ export function CellsTeamPage() {
               </div>
             );
           })}
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* 3.5 CLUB SPACES (فضاءات النادي) — Separate from the 6 core cells */}
+      {/* ================================================================= */}
+      <section className="space-y-6">
+        <div className="flex items-start sm:items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#05241e] text-amber-300 ring-1 ring-amber-400/50 shadow-md">
+            <KhatamStar className="h-6 w-6" strokeWidth={2} />
+          </div>
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+              {t.cellsPage.spacesBadge}
+            </p>
+            <h2 className="text-2xl font-extrabold text-slate-900">
+              {t.cellsPage.spacesTitle}
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-slate-600">
+              {t.cellsPage.spacesSubtitle}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {CLUB_SPACES.map((space) => (
+            <article
+              key={space.id}
+              className={`relative overflow-hidden rounded-[2rem] border border-amber-400/50 bg-[#05241e] bg-gradient-to-br from-[#05241e] via-[#09352c] to-[#061c18] p-7 sm:p-8 text-white shadow-2xl shadow-emerald-950/25 ${
+                CLUB_SPACES.length === 1 ? 'lg:col-span-2' : ''
+              }`}
+            >
+              {/* Top warm gold ornate strip */}
+              <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-amber-500 via-yellow-300 to-emerald-400" />
+
+              {/* Inline SVG Algerian Zellige / Moorish 8-point Khatam tiling pattern */}
+              <ZelligeBackdrop
+                className="opacity-15"
+                goldColor="#facc15"
+                emeraldColor="#34d399"
+                tileSize={64}
+              />
+
+              {/* Subtle inner geometric gold frame */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-3 rounded-[1.4rem] ring-1 ring-amber-300/25"
+              />
+
+              {/* Subtle warm ambient glow & Khatam watermark */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -end-16 h-56 w-56 rounded-full bg-amber-400/15 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute end-6 top-1/2 -translate-y-1/2 text-amber-300/[0.08] hidden sm:block"
+              >
+                <KhatamStar className="h-44 w-44" strokeWidth={1.2} />
+              </div>
+
+              <div className="relative space-y-5">
+                {/* Header badges & 8-point star motif */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-amber-400/45 bg-amber-400/15 text-amber-300 shadow-lg shadow-black/20">
+                      <KhatamStar className="h-7 w-7" strokeWidth={1.9} />
+                    </div>
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-0.5 text-[11px] font-bold text-emerald-200">
+                        <span>۞</span>
+                        {space.categoryBadge[lang]}
+                      </span>
+                      <h3 className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                        {space.name[lang]}
+                        {lang !== 'ar' && (
+                          <span className="ms-2.5 text-lg font-bold text-amber-300/95">
+                            {space.arabicTitle}
+                          </span>
+                        )}
+                      </h3>
+                    </div>
+                  </div>
+
+                  {/* Slogan pill */}
+                  <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/45 bg-black/25 px-4 py-2 text-xs sm:text-sm font-extrabold text-amber-300 backdrop-blur-sm">
+                    <span aria-hidden="true">۞</span>
+                    <span>« {space.slogan[lang]} »</span>
+                  </div>
+                </div>
+
+                {/* Concise 1-line description */}
+                <p className="max-w-3xl text-sm sm:text-base leading-relaxed text-emerald-50/90">
+                  {space.description[lang]}
+                </p>
+
+                {/* Space Head Box */}
+                <div className="inline-flex flex-wrap items-center gap-3 rounded-2xl border border-amber-400/35 bg-black/25 px-4 py-3 backdrop-blur-sm">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-sm font-extrabold text-amber-300 ring-1 ring-amber-400/40">
+                    {getInitials(space.head.name[lang])}
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300/90">
+                      {space.head.role[lang]}
+                    </p>
+                    <p className="text-sm font-extrabold text-white">
+                      {space.head.name[lang]}
+                      {lang !== 'ar' && (
+                        <span className="ms-2 text-xs font-semibold text-emerald-300">
+                          ({space.head.arabicName})
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
