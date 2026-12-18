@@ -2,13 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toPng } from 'html-to-image';
 import {
+  AlertCircle,
   Calendar,
   Camera,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   Instagram,
+  KeyRound,
   Loader2,
   MapPin,
   Maximize2,
@@ -60,6 +65,16 @@ export function PortalPage() {
   const [pendingClaim, setPendingClaim] = useState(null);
   const [claiming, setClaiming] = useState(false);
   const [cancellingId, setCancellingId] = useState(null);
+
+  // Collapsible Security / Change Password card state
+  const [securityOpen, setSecurityOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState(false);
 
   const loadPortalData = useCallback(async () => {
     if (!profile?.id) return;
@@ -265,6 +280,56 @@ export function PortalPage() {
       });
     } finally {
       setCancellingId(null);
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (updatingPassword) return;
+
+    setPasswordError('');
+    setPasswordSuccess(false);
+
+    if (newPassword.length < 6) {
+      setPasswordError(t.portal.passwordErrorShort);
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError(t.portal.passwordErrorMismatch);
+      return;
+    }
+
+    setUpdatingPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+
+      if (error) {
+        const lower = (error.message || '').toLowerCase();
+        if (
+          lower.includes('different from the old password') ||
+          lower.includes('same_password') ||
+          error.code === 'same_password'
+        ) {
+          throw new Error(t.portal.passwordErrorSame);
+        }
+        throw new Error(t.portal.passwordErrorGeneric);
+      }
+
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordSuccess(true);
+      showToast({
+        type: 'success',
+        title: t.portal.passwordUpdatedTitle,
+        description: t.portal.passwordUpdatedDesc,
+      });
+    } catch (err) {
+      setPasswordError(err?.message || t.portal.passwordErrorGeneric);
+    } finally {
+      setUpdatingPassword(false);
     }
   };
 
@@ -536,6 +601,150 @@ export function PortalPage() {
                 <p className="text-[11px] font-semibold text-rose-800">{t.portal.noShows}</p>
               </div>
             </div>
+          </div>
+
+          {/* Collapsible Security / Change Password Card */}
+          <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+            <button
+              type="button"
+              onClick={() => {
+                setSecurityOpen((v) => !v);
+                setPasswordError('');
+                setPasswordSuccess(false);
+              }}
+              aria-expanded={securityOpen}
+              className="flex w-full items-center justify-between gap-3 p-5 sm:p-6 text-start hover:bg-slate-50/70 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-amber-400">
+                  <KeyRound className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    {t.portal.securityTitle}
+                  </h3>
+                  <p className="truncate text-xs text-slate-500">{t.portal.securitySub}</p>
+                </div>
+              </div>
+              <ChevronDown
+                className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 ${
+                  securityOpen ? 'rotate-180 text-emerald-600' : ''
+                }`}
+              />
+            </button>
+
+            {securityOpen && (
+              <form
+                onSubmit={handleChangePassword}
+                className="space-y-4 border-t border-slate-100 px-5 pb-6 pt-5 sm:px-6 animate-fade-up"
+              >
+                <div>
+                  <label
+                    htmlFor="portal-new-password"
+                    className="block text-xs font-bold uppercase tracking-wider text-slate-700"
+                  >
+                    {t.portal.newPasswordLabel}
+                  </label>
+                  <div className="relative mt-1.5">
+                    <input
+                      id="portal-new-password"
+                      type={showNewPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        if (passwordSuccess) setPasswordSuccess(false);
+                      }}
+                      placeholder={t.portal.newPasswordPlaceholder}
+                      className="w-full rounded-xl border border-slate-200 bg-white py-2.5 ps-4 pe-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((v) => !v)}
+                      className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      aria-label="Toggle new password"
+                    >
+                      {showNewPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="portal-confirm-password"
+                    className="block text-xs font-bold uppercase tracking-wider text-slate-700"
+                  >
+                    {t.portal.confirmPasswordLabel}
+                  </label>
+                  <div className="relative mt-1.5">
+                    <input
+                      id="portal-confirm-password"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        if (passwordSuccess) setPasswordSuccess(false);
+                      }}
+                      placeholder={t.portal.confirmPasswordPlaceholder}
+                      className="w-full rounded-xl border border-slate-200 bg-white py-2.5 ps-4 pe-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((v) => !v)}
+                      className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      aria-label="Toggle confirm password"
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {passwordError && (
+                  <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{passwordError}</span>
+                  </div>
+                )}
+
+                {passwordSuccess && (
+                  <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>{t.portal.passwordUpdatedDesc}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={updatingPassword}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+                >
+                  {updatingPassword ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      {t.portal.updatingPasswordBtn}
+                    </>
+                  ) : (
+                    <>
+                      <KeyRound className="h-4 w-4" />
+                      {t.portal.updatePasswordBtn}
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
           </div>
         </div>
 

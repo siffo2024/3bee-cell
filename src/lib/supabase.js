@@ -11,14 +11,69 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+/**
+ * Capture Supabase auth redirect parameters BEFORE createClient() or HashRouter
+ * mutates window.location.hash (e.g. #access_token=...&type=recovery or #error=...&error_code=otp_expired).
+ * Regular HashRouter routes always start with '#/' and are ignored here.
+ */
+function captureInitialAuthUrlState() {
+  if (typeof window === 'undefined') {
+    return {
+      isRecoveryRedirect: false,
+      authError: null,
+      authErrorCode: null,
+    };
+  }
+
+  const rawHash = window.location.hash || '';
+  const hashBody = rawHash.startsWith('#') ? rawHash.slice(1) : rawHash;
+  const hashParams =
+    hashBody && !hashBody.startsWith('/') ? new URLSearchParams(hashBody) : null;
+  const queryParams = new URLSearchParams(window.location.search || '');
+
+  const type = hashParams?.get('type') || queryParams.get('type');
+  const error = hashParams?.get('error') || queryParams.get('error');
+  const errorCode = hashParams?.get('error_code') || queryParams.get('error_code');
+  const errorDescription =
+    hashParams?.get('error_description') || queryParams.get('error_description');
+
+  const isRecoveryRedirect = type === 'recovery';
+  const authError =
+    error || errorCode || errorDescription
+      ? errorDescription || errorCode || error
+      : null;
+
+  return {
+    isRecoveryRedirect,
+    authError,
+    authErrorCode: errorCode || error || null,
+  };
+}
+
+export const INITIAL_AUTH_URL_STATE = captureInitialAuthUrlState();
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
-    detectSessionInUrl: false, // HashRouter compatibility for GitHub Pages
+    detectSessionInUrl: true, // Safely parses #access_token=...&type=recovery without affecting #/ HashRouter paths
     storageKey: 'bioclub-auth-session',
   },
 });
+
+// Capture PASSWORD_RECOVERY if Supabase emits it before AuthProvider mounts
+let earlyPasswordRecoveryDetected = false;
+supabase.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    earlyPasswordRecoveryDetected = true;
+  }
+});
+
+export function consumeEarlyPasswordRecovery() {
+  const detected = earlyPasswordRecoveryDetected;
+  earlyPasswordRecoveryDetected = false;
+  return detected;
+}
 
 export const CELL_PUBLIC_COLUMNS =
   'id, slug, name, short_description, mission, icon, accent_color, lead_name, display_order, created_at';
